@@ -10,4 +10,5 @@ public interface IMenuService
      Task OnDeleteConfigurationSubmitted(string configTunnelName);
      Task OnConfirmSsmConfigurationChanges(SsmConnectionConfiguration config);
      Task OnEditConfigurationSubmitted(SsmConnectionConfiguration config);
+     Task HandleKillAllTunnels();
 }

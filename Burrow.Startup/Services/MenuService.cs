@@ -14,14 +14,15 @@ public class MenuService : IMenuService
     private readonly ISsmConnectionConfigurationManager _configManager;
     private readonly IMenuNavigationManager _navigationManager;
     private readonly IApplicationStateManager _applicationStateManager;
-    
+    private readonly ITunnelManagerService _tunnelManagerService;
     
     public MenuService(
         IDialogService dialogService,
         IAwsService awsService,
         ISsmConnectionConfigurationManager configManager,
         IMenuNavigationManager navigationManager,
-        IApplicationStateManager applicationStateManager)
+        IApplicationStateManager applicationStateManager,
+        ITunnelManagerService tunnelManagerService)
     {
         _dialogService = dialogService;
         _awsService = awsService;
@@ -29,6 +30,7 @@ public class MenuService : IMenuService
         _navigationManager = navigationManager;
         _applicationStateManager = applicationStateManager;
         _activeCancellationTokenSource = new CancellationTokenSource();
+        _tunnelManagerService = tunnelManagerService;
     }
     
     public string GetConfigFileLocation()
@@ -171,5 +173,20 @@ public class MenuService : IMenuService
         {
             _dialogService.ShowAlert("Error", $"Failed to delete configuration: {ex.Message}");
         }
+    }
+
+    public async Task HandleKillAllTunnels()
+    {
+        var dialogOption = _dialogService.ShowConfirm("Kill all tunnels", "Are you sure you want to kill all tunnels?", "Kill", "Cancel");
+
+        if (!dialogOption)
+        {
+            return;
+        }
+
+        await _tunnelManagerService.CloseAllTunnels();
+        _applicationStateManager.ClearTunnelStates();
+        _dialogService.ShowAlert("Tunnels Killed", "Tunnels have been successfully closed");
+        
     }
 }

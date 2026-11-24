@@ -102,8 +102,23 @@ public class AwsService : IAwsService
     public async Task HandleOpenSsmTunnels(List<string> profiles)
     {
         var connectionProfiles = _ssmConnectionConfigurationManager.GetTunnelConfigurationsById(profiles);
+
+        foreach (var config in connectionProfiles)
+        {
+            _applicationStateManager.UpdateTunnelState(config.Name, TunnelStateStatus.Connecting, localPort: config.DatabaseLocalPort);
+        }
+
         var awsProfile = _applicationStateManager.GetSelectedAwsProfileName();
-        var results = await _tunnelManagerService.SpawnTunnelConnections(awsProfile,connectionProfiles);
+        _dialogService.ShowStatus("Connecting", $"Opening SSM tunnels for the following profiles '{MappingExtensions.ConvertListToString(profiles)}'... \n Please do not close this window");
+
+        var results = await _tunnelManagerService.SpawnTunnelConnections(awsProfile, connectionProfiles);
+
+        foreach (var result in results)
+        {
+            _applicationStateManager.UpdateTunnelState(result.Key, result.Value.IsSuccess ? TunnelStateStatus.Connected : TunnelStateStatus.Failed, detail: result.IsSuccess ? null : result.ErrorMessage);
+        }
+        
+        _dialogService.CloseStatus();
         await HandlePostTunnelOpen(results);
     }
 

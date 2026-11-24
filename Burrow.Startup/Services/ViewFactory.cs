@@ -38,6 +38,9 @@ public class ViewFactory : IViewFactory
     {
         return _navigationManager.CurrentMenuState switch
         {
+            MainMenu.MainMenu => 
+                CreateEnumMenuViewReturnAction<MainMenuOptions>(_menuHandler.HandleMainMenuSelection),
+            
             MainMenuOptions _ =>
                 CreateEnumMenuViewReturnAction<MainMenuOptions>(_menuHandler.HandleMainMenuSelection),
             

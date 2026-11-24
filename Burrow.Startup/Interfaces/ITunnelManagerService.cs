@@ -7,4 +7,6 @@ public interface ITunnelManagerService
 {
     Task<IReadOnlyDictionary<string, TunnelSpawnResult>> SpawnTunnelConnections(string selectedAwsProfile,
         List<SsmConnectionConfiguration> ssmConnectionConfigurations);
+
+    Task CloseAllTunnels();
 }

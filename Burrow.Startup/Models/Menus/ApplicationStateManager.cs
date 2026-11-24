@@ -34,8 +34,22 @@ public class ApplicationStateManager : IApplicationStateManager
     public void ClearPendingEditConfiguration() => PendingEditConfiguration = null;
     public void ClearSelectedAwsProfileName() => SelectedAwsProfileName = null;
     
-    public IReadOnlyDictionary<string, TunnelSpawnResult> TunnelStates {get; set; }
-    
-    
-    
+    private readonly Dictionary<string, TunnelStatusEntry> _tunnelStates = new();
+
+    public event Action? TunnelStatesChanged;
+
+    public IReadOnlyDictionary<string, TunnelStatusEntry> TunnelStates => _tunnelStates;
+
+    public void UpdateTunnelState(string name, TunnelStateStatus status, string? detail = null, int? localPort = null)
+    {
+        var current = _tunnelStates.GetValueOrDefault(name);
+        _tunnelStates[name] = new TunnelStatusEntry(name, localPort ?? current?.LocalPort ?? 0, status, detail);
+        TunnelStatesChanged?.Invoke();
+    }
+
+    public void ClearTunnelStates()
+    {
+        _tunnelStates.Clear();
+        TunnelStatesChanged?.Invoke();
+    }
 }

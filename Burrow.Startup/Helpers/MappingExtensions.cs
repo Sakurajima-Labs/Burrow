@@ -10,4 +10,9 @@ public static class MappingExtensions
         return new ObservableCollection<string>(items);
     }
     
+    public static string ConvertListToString(IList<string> items)
+    {
+        return string.Join(", ", items);
+    }
+    
 }

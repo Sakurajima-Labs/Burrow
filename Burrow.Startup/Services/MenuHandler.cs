@@ -12,6 +12,7 @@ public class MenuHandler : IMenuHandler
     private readonly ISsmConnectionConfigurationManager _configManager;
     private readonly ApplicationStateManager _editContext;
     private readonly IDialogService _dialogService;
+    private readonly IMenuService _menuService;
 
     private CancellationTokenSource? _activeCancellationTokenSource;
     public event Action? RequestQuit;
@@ -21,12 +22,14 @@ public class MenuHandler : IMenuHandler
         IMenuNavigationManager navigationManager,
         ISsmConnectionConfigurationManager configManager,
         ApplicationStateManager editContext,
-        IDialogService dialogService)
+        IDialogService dialogService, 
+        IMenuService menuService)
     {
         _navigationManager = navigationManager;
         _configManager = configManager;
         _editContext = editContext;
         _dialogService = dialogService;
+        _menuService = menuService;
     }
 
     public bool TryCancelActiveOperation()
@@ -50,6 +53,10 @@ public class MenuHandler : IMenuHandler
 
             case MainMenuOptions.ModifySsmTunnelConfigurations:
                 _navigationManager.NavigateTo(SsmConfigurationScreenOptions.RenderSsmConfigurationScreenMenu);
+                break;
+            
+            case MainMenuOptions.CloseAllTunnels:
+                _menuService.HandleKillAllTunnels();
                 break;
 
             case MainMenuOptions.ProgramOptions:
