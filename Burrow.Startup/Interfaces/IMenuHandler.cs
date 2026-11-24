@@ -16,5 +16,6 @@ public interface IMenuHandler
     void ShowAbout();
     void OpenConfigFileLocation();
     Task HandleNavigateToEditConfiguration(string configName);
+    void QuitAppGracefully();
 
 }

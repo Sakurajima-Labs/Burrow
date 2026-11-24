@@ -29,7 +29,7 @@ public class MenuBarHelper : IMenuBarHelper
     {
         return                                                                                                                                                                                                                                                                                
         [                                                                                                                                                                                                                                                                                     
-            new MenuBarItem("_File", [new MenuItem("_Quit", "", () => _app.RequestStop())]),                                                                                                                                                                                                  
+            new MenuBarItem("_File", [new MenuItem("_Quit", "", QuitAppGracefully)]),                                                                                                                                                                                                  
             new MenuBarItem("_Close Tunnels", BuildTunnelMenuItems()) ,
             new MenuBarItem("_Help", BuildHelpMenuItems())                                                                                                                                                                                           
 
@@ -64,7 +64,13 @@ public class MenuBarHelper : IMenuBarHelper
     {
         StatusBar status = new();
         status.Add(new Shortcut(Key.F4, "Open Config File", _menuHandler.OpenConfigFileLocation));
-        status.Add(new Shortcut(Key.F5, "Quit", () => _app.RequestStop()));
+        status.Add(new Shortcut(Key.F5, "Quit", QuitAppGracefully));
         return status;
+    }
+
+    private void QuitAppGracefully()
+    {
+        _menuHandler.QuitAppGracefully();
+        _app.RequestStop();
     }
 }
