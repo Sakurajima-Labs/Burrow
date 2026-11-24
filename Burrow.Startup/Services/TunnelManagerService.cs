@@ -57,8 +57,16 @@ public class TunnelManagerService : ITunnelManagerService
             // Process immediate crashes
             if (process.HasExited)
             {
-                var error = startupOutput.Length == 0 ? $"Tunnel exited with code {process.ExitCode} before becoming ready."
-                    : startupOutput.ToString().Trim();
+                string capturedOutput = string.Empty;
+
+                lock (startupOutput)
+                {
+                    capturedOutput = startupOutput.ToString().Trim();
+                }
+
+                var error = startupOutput.Length == 0
+                    ? $"Tunnel exited with code {process.ExitCode} before becoming ready."
+                    : capturedOutput;
 
                 process.Dispose();
                 return TunnelSpawnResult.AsFailure(error);

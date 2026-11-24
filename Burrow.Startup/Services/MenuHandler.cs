@@ -66,7 +66,7 @@ public class MenuHandler : IMenuHandler
                 break;
 
             case MainMenuOptions.Exit:
-                
+                RequestQuit?.Invoke();
                 break;
 
             default:
@@ -80,6 +80,7 @@ public class MenuHandler : IMenuHandler
         switch (option)
         {
             case ModifySsmTunnelConfigurationsSubMenu.AddNewSsmConfiguration:
+                _editContext.ClearPendingEditConfiguration();
                 _navigationManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.AddNewSsmConfiguration);
                 break;
             case ModifySsmTunnelConfigurationsSubMenu.ModifySsmTunnelConfiguration:

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
@@ -23,7 +24,7 @@ public class AwsService : IAwsService
     
     private const int MaxReconnectAttempts = 3;
     private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
-    private readonly Dictionary<string, (string? Profile, SsmConnectionConfiguration Config, int Attempts)> _spawnSpecs = new();
+    private readonly ConcurrentDictionary<string, (string? Profile, SsmConnectionConfiguration Config, int Attempts)> _spawnSpecs = new();
     
     public AwsService(ITunnelManagerService tunnelManagerService, ISsmConnectionConfigurationManager ssmConnectionConfigurationManager, 
         IDialogService dialogService, IMenuNavigationManager menuNavigationManager, IApplicationStateManager applicationStateManager)
@@ -33,7 +34,7 @@ public class AwsService : IAwsService
         _dialogService = dialogService;
         _menuNavigationManager = menuNavigationManager;
         _applicationStateManager = applicationStateManager;
-
+        
         _tunnelManagerService.TunnelExited += name => _ = HandleTunnelExitedAsync(name);
     }
     
@@ -136,56 +137,63 @@ public class AwsService : IAwsService
 
     private async Task HandleTunnelExitedAsync(string name)
     {
-        // Not tracked, deliberately closed. Avoid reconnecting
-        if (!_applicationStateManager.TunnelStates.ContainsKey(name))
+        try
         {
-            _spawnSpecs.Remove(name);
-            return;
-        }
-
-        if (!_spawnSpecs.TryGetValue(name, out var spec))
-        {
-            return;
-        }
-
-        if (!_ssmConnectionConfigurationManager.Config.AutoReconnect)
-        {
-            _spawnSpecs.Remove(name);
-            _applicationStateManager.ClearTunnel(name);
-            return;
-        }
-
-        await Task.Delay(ReconnectDelay);
-
-        // Bounded retry loop so a tunnel that dies on startup 
-        // doesn't hammer forever. Fresh Process.Exited for a *successful* respawn
-        // arrives later and starts its own attempt sequence (Attempts reset on success).
-        for (var attempt = spec.Attempts; attempt < MaxReconnectAttempts; attempt++)
-        {
-            // User closed the tunnel mid-reconnect
+            // Not tracked, deliberately closed. Avoid reconnecting
             if (!_applicationStateManager.TunnelStates.ContainsKey(name))
             {
-                _spawnSpecs.Remove(name);
+                _spawnSpecs.TryRemove(name, out _);
                 return;
             }
 
-            _spawnSpecs[name] = (spec.Profile, spec.Config, attempt + 1);
-            _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Reconnecting);
-
-            var result = await _tunnelManagerService.SpawnTunnelConnection(spec.Profile!, spec.Config);
-
-            if (result.IsSuccess)
+            if (!_spawnSpecs.TryGetValue(name, out var connectionConfig) || string.IsNullOrWhiteSpace(connectionConfig.Profile))
             {
-                _spawnSpecs[name] = (spec.Profile, spec.Config, 0);
-                _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Connected);
+                return;
+            }
+
+            if (!_ssmConnectionConfigurationManager.Config.AutoReconnect)
+            {
+                _spawnSpecs.TryRemove(name, out _);
+                _applicationStateManager.ClearTunnel(name);
                 return;
             }
 
             await Task.Delay(ReconnectDelay);
-        }
 
-        _spawnSpecs.Remove(name);
-        _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Disconnected,
-            detail: $"{spec.Config.Name} could not be reconnected after {MaxReconnectAttempts} attempts.");
+            // Bounded retry loop so a tunnel that dies on startup 
+            // doesn't hammer forever. Fresh Process.Exited for a successful respawn
+            // arrives later and starts its own attempt sequence (Attempts reset on success).
+            for (var attempt = connectionConfig.Attempts; attempt < MaxReconnectAttempts; attempt++)
+            {
+                // User closed the tunnel mid-reconnect
+                if (!_applicationStateManager.TunnelStates.ContainsKey(name))
+                {
+                    _spawnSpecs.TryRemove(name, out _);
+                    return;
+                }
+
+                _spawnSpecs[name] = (connectionConfig.Profile, connectionConfig.Config, attempt + 1);
+                _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Reconnecting);
+
+                var result = await _tunnelManagerService.SpawnTunnelConnection(connectionConfig.Profile, connectionConfig.Config);
+
+                if (result.IsSuccess)
+                {
+                    _spawnSpecs[name] = (connectionConfig.Profile, connectionConfig.Config, 0);
+                    _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Connected);
+                    return;
+                }
+
+                await Task.Delay(ReconnectDelay);
+            }
+
+            _spawnSpecs.TryRemove(name, out _);
+            _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Disconnected,
+                detail: $"{connectionConfig.Config.Name} could not be reconnected after {MaxReconnectAttempts} attempts.");
+        }
+        catch (Exception ex)
+        {
+            _applicationStateManager.UpdateTunnelState(name, TunnelStateStatus.Disconnected, ex.Message);
+        }
     }
 }

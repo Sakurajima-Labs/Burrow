@@ -1,6 +1,7 @@
 using System.Text;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
+using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
@@ -10,11 +11,13 @@ namespace Burrow.Startup.Views;
 public sealed class TunnelStatusView : FrameView
 {
     private readonly IApplicationStateManager _state;
+    private readonly IApplication _app;
     private readonly Label _statusLabel;
 
-    public TunnelStatusView(IApplicationStateManager state)
+    public TunnelStatusView(IApplicationStateManager state, IApplication app)
     {
         _state = state;
+        _app = app;
         Title = "Tunnel Status";
 
         _statusLabel = new Label
@@ -26,11 +29,11 @@ public sealed class TunnelStatusView : FrameView
             Text = BuildStatusText()
         };
 
-        _state.TunnelStatesChanged += () =>
+        _state.TunnelStatesChanged += () => _app.Invoke(() =>
         {
             _statusLabel.Text = BuildStatusText();
             _statusLabel.SetNeedsDraw();
-        };
+        });
 
         Add(_statusLabel);
     }

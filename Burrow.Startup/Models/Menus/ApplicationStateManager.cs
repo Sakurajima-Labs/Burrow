@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models.Results;
 
@@ -34,7 +35,7 @@ public class ApplicationStateManager : IApplicationStateManager
     public void ClearPendingEditConfiguration() => PendingEditConfiguration = null;
     public void ClearSelectedAwsProfileName() => SelectedAwsProfileName = null;
     
-    private readonly Dictionary<string, TunnelStatusEntry> _tunnelStates = new();
+    private readonly ConcurrentDictionary<string, TunnelStatusEntry> _tunnelStates = new();
 
     public event Action? TunnelStatesChanged;
 
@@ -42,8 +43,8 @@ public class ApplicationStateManager : IApplicationStateManager
 
     public void UpdateTunnelState(string name, TunnelStateStatus status, string? detail = null, int? localPort = null)
     {
-        var current = _tunnelStates.GetValueOrDefault(name);
-        _tunnelStates[name] = new TunnelStatusEntry(name, localPort ?? current?.LocalPort ?? 0, status, detail);
+        _tunnelStates.AddOrUpdate(name, _ => new TunnelStatusEntry(name, localPort ?? 0, status, detail),
+            (_, current) => new TunnelStatusEntry(name, localPort ?? current.LocalPort, status, detail));
         TunnelStatesChanged?.Invoke();
     }
 
@@ -55,7 +56,7 @@ public class ApplicationStateManager : IApplicationStateManager
 
     public void ClearTunnel(string connectionName)
     {
-        _tunnelStates.Remove(connectionName);
+        _tunnelStates.TryRemove(connectionName, out _);
         TunnelStatesChanged?.Invoke();
     }
 }
