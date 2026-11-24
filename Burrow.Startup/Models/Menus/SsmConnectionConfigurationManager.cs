@@ -1,104 +1,9 @@
 using System.Text.Json;
+using Burrow.Startup.Interfaces.Menus;
 
-namespace Burrow.Startup.Models;
+namespace Burrow.Startup.Models.Menus;
 
-
-// TODO code smell. Violates SRP
-// Move all these child Managers out of ApplicationStateManager into their own independent service
-public class ApplicationStateManager
-{
-    // Facade
-    private readonly MenuNavigationManager _menuNavigationManager;
-
-    private readonly SsmConnectionConfigurationManager _ssmConnectionConfigurationManager;
-
-    public event Action? StateChanged;
-
-    public Enum CurrentMenuState => _menuNavigationManager.CurrentMenuState;
-
-    public ConfigFile ConfigFile => _ssmConnectionConfigurationManager.Config;
-
-    public ApplicationStateManager(Enum initialMenu, SsmConnectionConfigurationManager ssmConnectionConfigurationManager)
-    {
-        _menuNavigationManager = new MenuNavigationManager(initialMenu);
-        _ssmConnectionConfigurationManager = ssmConnectionConfigurationManager;
-    }
-
-    public void NavigateTo<TMenu>(TMenu newMenu) where TMenu : struct, Enum
-    {
-        _menuNavigationManager.Push(newMenu);
-        StateChanged?.Invoke();
-    }
-
-    public bool GoBack()
-    {
-        bool popped = _menuNavigationManager.Pop();
-        if (popped)
-        {
-            StateChanged?.Invoke();
-        }
-        return popped;
-    }
-    
-    public async Task LoadConfigFileAsync()
-    {
-        await _ssmConnectionConfigurationManager.LoadConfigurationAsync();
-    }
-    
-    public async Task AddOrUpdateTunnelConfigurationAsync(SsmConnectionConfiguration config)
-    {
-        await _ssmConnectionConfigurationManager.AddOrUpdateTunnelConfigurationAsync(config);
-    }
-    
-    public async Task RemoveTunnelConfigurationAsync(string tunnelConfigName)
-    {
-        await _ssmConnectionConfigurationManager.RemoveTunnelConfigurationAsync(tunnelConfigName);
-    }
-    
-    public string GetConfigFileLocation()
-    {
-        return _ssmConnectionConfigurationManager.GetConfigFileLocation();
-    }
-
-    public async Task SaveFullConfigAsync()
-    {
-        await _ssmConnectionConfigurationManager.SaveFullConfigAsync();
-    }
-    
-    public IList<string> GetTunnelConfigNames()
-    {
-        return _ssmConnectionConfigurationManager.GetTunnelConfigNames();
-    }
-}
-
-public class MenuNavigationManager
-{
-    private readonly Stack<Enum> _history = new();
-    public Enum CurrentMenuState => _history.Peek();
-    private bool CanGoBack => _history.Count > 1;
-
-    public MenuNavigationManager(Enum initialMenu)
-    {
-        _history.Push(initialMenu);
-    }
-
-    public void Push<TMenu>(TMenu newMenu) where TMenu : struct, Enum
-    {
-        _history.Push(newMenu);
-    }
-
-    public bool Pop()
-    {
-        if (CanGoBack)
-        {
-            _history.Pop();
-            return true;
-        }
-        return false; // Already at root menu
-    }
-}
-
-public class SsmConnectionConfigurationManager
+public class SsmConnectionConfigurationManager : ISsmConnectionConfigurationManager
 {
     private readonly string _configDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Burrow");
     private readonly string _configFilePath;
@@ -121,7 +26,6 @@ public class SsmConnectionConfigurationManager
     
     public IList<string> GetTunnelConfigNames() => Config.SsmConnectionConfigurations.Select(x => x.Name).ToList();
 
-
     public async Task<ConfigFile> LoadConfigurationAsync(CancellationToken cancellationToken = default)
     {
         await _fileLock.WaitAsync(cancellationToken);
@@ -140,7 +44,6 @@ public class SsmConnectionConfigurationManager
         }
         catch (Exception ex)
         {
-            // TODO Check this
             System.Diagnostics.Debug.WriteLine($"Failed to load config file: {ex.Message}");
             Config = new ConfigFile();
             return Config;

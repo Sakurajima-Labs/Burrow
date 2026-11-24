@@ -81,6 +81,8 @@ public class AwsService : IAwsService
         }
     }
     
-    
-    
+    public async Task HandleOpenSsmTunnels(List<string> profiles)
+    {
+        throw new NotImplementedException();
+    }
 }

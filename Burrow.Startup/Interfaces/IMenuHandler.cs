@@ -15,5 +15,6 @@ public interface IMenuHandler
     bool TryCancelActiveOperation();
     void ShowAbout();
     void OpenConfigFileLocation();
+    Task HandleNavigateToEditConfiguration(string configName);
 
 }

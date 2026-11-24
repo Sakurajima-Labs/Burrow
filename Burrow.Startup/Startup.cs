@@ -1,5 +1,7 @@
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
+using Burrow.Startup.Models.Menus;
 using Burrow.Startup.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.App;
@@ -8,11 +10,13 @@ namespace Burrow.Startup;
 
 public static class Startup
 {
-    public static void ConfigureServices(IServiceCollection services, IApplication app, SsmConnectionConfigurationManager configManager)
+    public static void ConfigureServices(IServiceCollection services, IApplication app, ISsmConnectionConfigurationManager configManager)
     {
         services.AddSingleton(app); // Register Terminal.Gui's IApplication
-        services.AddSingleton(configManager);
-        services.AddSingleton(new ApplicationStateManager(MainMenuOptions.OpenSsmTunnels, configManager));
+        services.AddSingleton<ISsmConnectionConfigurationManager>(configManager);
+        services.AddSingleton<IMenuNavigationManager>(new MenuNavigationManager(MainMenuOptions.OpenSsmTunnels));
+        services.AddSingleton<SsmConfigEditContext>();
+
         services.AddSingleton<IMenuHandler, MenuHandler>();
         services.AddSingleton<IViewFactory, ViewFactory>();
         services.AddSingleton<IDialogService, DialogService>();

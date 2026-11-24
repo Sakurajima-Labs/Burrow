@@ -8,4 +8,6 @@ public interface IMenuService
     string GetConfigFileLocation();
      Task OnAddNewConfigurationSubmitted(SsmConnectionConfiguration config);
      Task OnDeleteConfigurationSubmitted(string configTunnelName);
+     Task OnConfirmSsmConfigurationChanges(SsmConnectionConfiguration config);
+     Task OnEditConfigurationSubmitted(SsmConnectionConfiguration config);
 }

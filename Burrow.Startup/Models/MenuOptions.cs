@@ -25,6 +25,8 @@ public enum OpenSsmTunnelsSubMenu
 {
     [Description("Select AWS Profile")]
     SelectAwsProfile = 0,
+    [Description("Select Tunnels to Open")]
+    SelectTunnelsToOpen = 1
 }
 
 
@@ -36,6 +38,14 @@ public enum ModifySsmTunnelConfigurationsSubMenu
     ModifySsmTunnelConfiguration = 1,
     [Description("Delete SSM Configuration")]
     DeleteSsmTunnelConfiguration = 2,
+}
+
+public enum SsmConfigurationScreenOptions
+{
+    [Description("Render SSM Configuration Screen")]
+    RenderSsmConfigurationScreenMenu = 0,
+    [Description("Edit SSM Configuration")]
+    EditSsmConfiguration = 1
 }
 
 public enum ProgramOptionsSubMenu

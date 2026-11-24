@@ -1,26 +1,31 @@
-using System.Collections.ObjectModel;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
-using Terminal.Gui.App;
-using Terminal.Gui.ViewBase;
-using Terminal.Gui.Views;
+using Burrow.Startup.Models.Menus;
 
 namespace Burrow.Startup.Services;
 
 public class MenuHandler : IMenuHandler
 {
-    private readonly ApplicationStateManager _stateManager;
+    private readonly IMenuNavigationManager _navigationManager;
+    private readonly ISsmConnectionConfigurationManager _configManager;
+    private readonly SsmConfigEditContext _editContext;
     private readonly IDialogService _dialogService;
 
     private CancellationTokenSource? _activeCancellationTokenSource;
     public event Action? RequestQuit;
     public event Action<string, string>? RequestMessage;
 
-    // Maybe make a MenuService and MenuAction handler?
-    public MenuHandler(ApplicationStateManager stateManager, IDialogService dialogService)
+    public MenuHandler(
+        IMenuNavigationManager navigationManager,
+        ISsmConnectionConfigurationManager configManager,
+        SsmConfigEditContext editContext,
+        IDialogService dialogService)
     {
-        _stateManager = stateManager;
+        _navigationManager = navigationManager;
+        _configManager = configManager;
+        _editContext = editContext;
         _dialogService = dialogService;
     }
 
@@ -35,21 +40,20 @@ public class MenuHandler : IMenuHandler
         return false; // No active operation running
     }
 
-
     public void HandleMainMenuSelection(MainMenuOptions option)
     {
         switch (option)
         {
             case MainMenuOptions.OpenSsmTunnels:
-                _stateManager.NavigateTo(OpenSsmTunnelsSubMenu.SelectAwsProfile);
+                _navigationManager.NavigateTo(OpenSsmTunnelsSubMenu.SelectAwsProfile);
                 break;
 
             case MainMenuOptions.ModifySsmTunnelConfigurations:
-                _stateManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.ModifySsmTunnelConfiguration);
+                _navigationManager.NavigateTo(SsmConfigurationScreenOptions.RenderSsmConfigurationScreenMenu);
                 break;
 
             case MainMenuOptions.ProgramOptions:
-                _stateManager.NavigateTo(ProgramOptionsSubMenu.ToggleAutoReconnect);
+                _navigationManager.NavigateTo(ProgramOptionsSubMenu.ToggleAutoReconnect);
                 break;
 
             case MainMenuOptions.Exit:
@@ -67,18 +71,27 @@ public class MenuHandler : IMenuHandler
         switch (option)
         {
             case ModifySsmTunnelConfigurationsSubMenu.AddNewSsmConfiguration:
-                _stateManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.AddNewSsmConfiguration);
+                _navigationManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.AddNewSsmConfiguration);
                 break;
             case ModifySsmTunnelConfigurationsSubMenu.ModifySsmTunnelConfiguration:
-                RequestMessage?.Invoke("SubMenu Action", $"Selected: {option}");
+                _navigationManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.ModifySsmTunnelConfiguration);
                 break;
             case ModifySsmTunnelConfigurationsSubMenu.DeleteSsmTunnelConfiguration:
-                _stateManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.DeleteSsmTunnelConfiguration);
+                _navigationManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.DeleteSsmTunnelConfiguration);
                 break;
             default:
                 RequestMessage?.Invoke("Selection", $"Selected: {option}");
                 break;
         }
+    }
+    
+    public async Task HandleNavigateToEditConfiguration(string configName)
+    {
+        var ssmConfig = _configManager.Config.SsmConnectionConfigurations
+            .FirstOrDefault(c => c.Name == configName);
+        _editContext.PendingEditConfiguration = ssmConfig;
+        _navigationManager.NavigateTo(SsmConfigurationScreenOptions.EditSsmConfiguration);
+        await Task.CompletedTask;
     }
 
     public void HandleProgramSubMenuSelection(ProgramOptionsSubMenu option)
@@ -93,9 +106,7 @@ public class MenuHandler : IMenuHandler
     
     public void OpenConfigFileLocation()
     {
-        _stateManager.GetConfigFileLocation();
-        ProcessHelper.OpenInShell(_stateManager.GetConfigFileLocation());
+        string location = _configManager.GetConfigFileLocation();
+        ProcessHelper.OpenInShell(location);
     }
-    
-
 }

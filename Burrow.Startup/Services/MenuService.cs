@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
+using Burrow.Startup.Models.Menus;
 
 namespace Burrow.Startup.Services;
 
@@ -8,23 +10,32 @@ public class MenuService : IMenuService
 {
     private readonly IDialogService _dialogService;
     private readonly IAwsService _awsService;
-    private CancellationTokenSource _activeCancellationTokenSource;
-    private readonly ApplicationStateManager _stateManager;
+    private CancellationTokenSource? _activeCancellationTokenSource;
+    private readonly ISsmConnectionConfigurationManager _configManager;
+    private readonly IMenuNavigationManager _navigationManager;
+    private readonly SsmConfigEditContext _editContext;
     
-    public MenuService(IDialogService dialogService, IAwsService awsService, ApplicationStateManager stateManager)
+    
+    public MenuService(
+        IDialogService dialogService,
+        IAwsService awsService,
+        ISsmConnectionConfigurationManager configManager,
+        IMenuNavigationManager navigationManager,
+        SsmConfigEditContext editContext)
     {
         _dialogService = dialogService;
         _awsService = awsService;
+        _configManager = configManager;
+        _navigationManager = navigationManager;
+        _editContext = editContext;
         _activeCancellationTokenSource = new CancellationTokenSource();
-        _stateManager = stateManager;
     }
     
     public string GetConfigFileLocation()
     {
-        return _stateManager.GetConfigFileLocation();
+        return _configManager.GetConfigFileLocation();
     }
     
-    // TODO clean this up and implement properly
     public void HandleAwsProfileSelection(string profileName)
     {
         _ = AuthenticateAndConnectAsync(profileName);
@@ -42,8 +53,7 @@ public class MenuService : IMenuService
 
             _dialogService.CloseStatus();
             _dialogService.ShowAlert("Success", $"Authenticated successfully as '{profileName}'!");
-
-
+            _navigationManager.NavigateTo(OpenSsmTunnelsSubMenu.SelectTunnelsToOpen);
         }
         catch (OperationCanceledException)
         {
@@ -62,8 +72,6 @@ public class MenuService : IMenuService
         }
     }
 
-    // TODO Add validation and stuff here
-    // Fix Error handling and stuff
     public async Task OnAddNewConfigurationSubmitted(SsmConnectionConfiguration config)
     { 
         var context = new ValidationContext(config);
@@ -80,14 +88,58 @@ public class MenuService : IMenuService
         
         try
         { 
-            await _stateManager.AddOrUpdateTunnelConfigurationAsync(config);
+            await _configManager.AddOrUpdateTunnelConfigurationAsync(config);
             _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' added successfully!");
-            _stateManager.GoBack();
+            _navigationManager.Pop();
         }
         catch (Exception ex)
         {
             _dialogService.ShowAlert("Error", $"Failed to save configuration: {ex.Message}");
         }
+    }
+
+    public async Task OnEditConfigurationSubmitted(SsmConnectionConfiguration config)
+    { 
+        var context = new ValidationContext(config);
+        var results = new List<ValidationResult>();
+        
+        bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
+
+        if (!isValid)
+        {
+            string errorMessage = string.Join("\n", results.Select(r => r.ErrorMessage));
+            _dialogService.ShowAlert("Validation Error", errorMessage);
+            return;
+        }
+        
+        try
+        { 
+            await _configManager.AddOrUpdateTunnelConfigurationAsync(config);
+            _editContext.Clear();
+            _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' added successfully!");
+            _navigationManager.Pop();
+        }
+        catch (Exception ex)
+        {
+            _dialogService.ShowAlert("Error", $"Failed to save configuration: {ex.Message}");
+        }
+    }
+
+    public async Task OnConfirmSsmConfigurationChanges(SsmConnectionConfiguration config)
+    {
+        var context = new ValidationContext(config);
+        var results = new List<ValidationResult>();
+        
+        bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
+
+        if (!isValid)
+        {
+            string errorMessage = string.Join("\n", results.Select(r => r.ErrorMessage));
+            _dialogService.ShowAlert("Validation Error", errorMessage);
+            return;
+        }
+
+        await Task.CompletedTask;
     }
 
     public async Task OnDeleteConfigurationSubmitted(string configTunnelName)
@@ -111,9 +163,9 @@ public class MenuService : IMenuService
 
         try
         {
-            await _stateManager.RemoveTunnelConfigurationAsync(configTunnelName);
+            await _configManager.RemoveTunnelConfigurationAsync(configTunnelName);
             _dialogService.ShowAlert("Success", $"Tunnel configuration '{configTunnelName}' deleted successfully!");
-            _stateManager.GoBack();
+            _navigationManager.Pop();
         }
         catch (Exception ex)
         {
