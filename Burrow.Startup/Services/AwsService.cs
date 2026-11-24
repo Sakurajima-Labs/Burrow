@@ -74,27 +74,26 @@ public class AwsService : IAwsService
         return profiles;
     }
 
-    // TODO implement proper cancellation via cancellationToken during the process execution
     public async Task EnsureCredentialsAsync(string profile, CancellationToken cancellationToken = default)
     {
         await _authLock.WaitAsync(cancellationToken);
         try
         {
-            var (stsCode, stsOutput) = await ProcessHelper.RunAsync("aws", $"sts get-caller-identity --profile \"{profile}\"", cancellationToken);
+            var (stsCode, stsOutput) = await ProcessHelper.RunAsync("aws", ["sts", "get-caller-identity", "--profile", profile], cancellationToken);
             if (stsCode == 0)
             {
                 return; // Credentials valid
             }
             
             // Token expired -> Trigger SSO Login (opens browser)
-            var (loginCode, loginOutput) = await ProcessHelper.RunAsync("aws", $"sso login --profile \"{profile}\"", cancellationToken);
+            var (loginCode, loginOutput) = await ProcessHelper.RunAsync("aws", ["sso", "login", "--profile", profile], cancellationToken);
             if (loginCode != 0)
             {
                 throw new InvalidOperationException($"AWS SSO login failed: {loginOutput}");
             }
 
             // Re-verify after login
-            var (recheckCode, recheckOutput) = await ProcessHelper.RunAsync("aws", $"sts get-caller-identity --profile \"{profile}\"", cancellationToken);
+            var (recheckCode, recheckOutput) = await ProcessHelper.RunAsync("aws", ["sts", "get-caller-identity", "--profile", profile], cancellationToken);
             if (recheckCode != 0)
             {
                 throw new InvalidOperationException($"Credentials still invalid after SSO login: {recheckOutput}");

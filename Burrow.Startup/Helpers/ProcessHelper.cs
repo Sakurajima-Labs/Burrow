@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Burrow.Startup.Helpers;
@@ -5,26 +6,32 @@ namespace Burrow.Startup.Helpers;
 // Helps to faciliate process management/respecting cancellation tokens
 public static class ProcessHelper
 {
-    public static async Task<(int ExitCode, string Output)> RunAsync(string fileName, string arguements, CancellationToken cancellationToken = default)
+    public static async Task<(int ExitCode, string Output)> RunAsync(string fileName, IEnumerable<string> arguements, CancellationToken cancellationToken = default)
     {
         var psi = new ProcessStartInfo
         {
             FileName = fileName,
-            Arguments = arguements,
+            // Arguments = arguements,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
 
+        foreach (var argument in arguements)
+        {
+            psi.ArgumentList.Add(argument);
+        }
+
         using var process = new Process
         {
             StartInfo = psi
         };
-        process.Start();
+        
 
         try
         {
+            process.Start();
             var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
@@ -36,13 +43,27 @@ public static class ProcessHelper
 
             return (process.ExitCode, $"{stdout}\n{stderr}".Trim());
         }
-        catch (OperationCanceledException)
+        catch (Win32Exception ex)
+        {
+            // When process.Start() fails due to missing dependencies
+            return (-1, ex.Message);
+
+        }
+        catch (OperationCanceledException ex)
         {
             // Forcibly kill the AWS CLI process and its subprocess tree if cancelled
-            if (!process.HasExited)
+            try
             {
-                process.Kill(entireProcessTree: true);
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
             }
+            catch (Exception)
+            {
+                //
+            }
+
             throw;
         }
     }
@@ -96,12 +117,22 @@ public static class ProcessHelper
     
     public static void KillTunnel(Process process)
     {
-        if (!process.HasExited)
+        try
         {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit();
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(5000);
+            }
         }
-        process.Dispose();
+        catch (InvalidOperationException)
+        {
+            // If InvalidOperationException, Process has already existed
+        }
+        finally
+        {
+            process.Dispose();
+        }
     }
 
     public static bool OpenInShell(string path)
