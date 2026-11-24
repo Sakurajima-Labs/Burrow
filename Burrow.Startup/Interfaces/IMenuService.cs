@@ -12,4 +12,5 @@ public interface IMenuService
      Task OnEditConfigurationSubmitted(SsmConnectionConfiguration config);
      Task HandleKillAllTunnels();
      Task HandleKillTunnel(string tunnelName);
+     Task CheckDependencyInstallation();
 }

@@ -60,6 +60,7 @@ public sealed class MainWindow : Runnable
     private readonly IApplication _app;
     private readonly IMenuBarHelper _menuBarHelper;
     private readonly MenuBar _menuBar;
+    private MenuBarItem[] _menuBarItems;
 
     public MainWindow(
         IMenuNavigationManager navigationManager,
@@ -85,19 +86,17 @@ public sealed class MainWindow : Runnable
         _navigationManager.NavigationChanged += () => _app.Invoke(RefreshMenu);
 
         // --- Menu bar -------------------------------------------------------
+        _menuBarItems = _menuBarHelper.BuildMenuBar();
         MenuBar menu = new MenuBar
         {
-             Menus = _menuBarHelper.BuildMenuBar()
+             Menus = _menuBarItems
         };
         _menuBar = menu;
         
         applicationStateManager.TunnelStatesChanged += () => _app.Invoke(RefreshTunnelMenu);
 
         // --- Status bar (key hints) ----------------------------------------
-        StatusBar status = new();
-        status.Add(new Shortcut(Key.F1, "About", _menuHandler.ShowAbout));
-        status.Add(new Shortcut(Key.F3, "Quit", () => App?.RequestStop()));
-        status.Add(new Shortcut(Key.F4, "Open Config File", _menuHandler.OpenConfigFileLocation));
+        StatusBar status = _menuBarHelper.BuildStatusBar();
 
         // --- Content: 70% menu (left) | 30% tunnel status (right) ----------
         _contentContainer = new View()
@@ -128,7 +127,27 @@ public sealed class MainWindow : Runnable
 
         Add(_contentContainer, menu, _statusContainer, status);
 
-        // --- Global Esc Key Handler (Pop Navigation Stack) -----------------
+        // FKey menu openers for menu items in top of window
+        KeyDown += (sender, e) =>
+        {
+            if (e.KeyCode == Key.F1)
+            {
+                _menuBarItems[0].InvokeCommand(Command.Activate);
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Key.F2)
+            {
+                _menuBarItems[1].InvokeCommand(Command.Activate);
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Key.F3)
+            {
+                _menuBarItems[2].InvokeCommand(Command.Activate);
+                e.Handled = true;
+            }
+        };
+
+        // Global Esc Handler
         KeyDown += (sender, e) =>
         {
             if (_menuHandler.TryCancelActiveOperation())
@@ -163,7 +182,8 @@ public sealed class MainWindow : Runnable
 
     private void RefreshTunnelMenu()
     {
-        _menuBar.Menus = _menuBarHelper.BuildMenuBar();
+        _menuBarItems = _menuBarHelper.BuildMenuBar();
+        _menuBar.Menus = _menuBarItems;
         _menuBar.SetNeedsLayout();
         _menuBar.SetNeedsDraw();
     }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
@@ -200,6 +201,40 @@ public class MenuService : IMenuService
         await _tunnelManagerService.CloseTunnelConnection(tunnelName);
         _applicationStateManager.ClearTunnel(tunnelName);
         _dialogService.ShowAlert("Tunnel Killed", $"Tunnel '{tunnelName}' has been successfully closed");
+    }
+
+    public async Task CheckDependencyInstallation()
+    {
+        _dialogService.ShowStatus("Checking Dependencies installed", "Checking system to ensure third party packages (AWS CLI, Granted & Session Manager Plugin) are installed on the system... Please wait");
+        List<string> errorMessages = new List<string>();
+        var (awsCliStsCode, awsCliStsOutput) = await ProcessHelper.RunAsync("aws", "--version");
+        if (awsCliStsCode != 0)
+        {
+            errorMessages.Add("AWS CLI is not installed or not in the system path.");
+        }
+
+        var (grantedStsCode, grantedStsOutput) = await ProcessHelper.RunAsync("granted", "-v");
+        if (grantedStsCode != 0)
+        {
+            errorMessages.Add("Granted is not installed or not in the system path.");
+        }
+        
+        var (ssmStsCode, ssmStsOutput) = await ProcessHelper.RunAsync("session-manager-plugin", string.Empty);
+        if (ssmStsCode != 0)
+        {
+            errorMessages.Add("Session Manager Plugin is not installed or not in the system path.");
+        }
+        _dialogService.CloseStatus();
+        if (errorMessages.Any())
+        {
+            
+            _dialogService.ShowAlert("Checking Dependencies installed", string.Join("\n", errorMessages));
+        }
+        else
+        {
+            _dialogService.ShowAlert("System Package Requirements", "All required third party packages are installed!");
+        }
+        
     }
     
 }

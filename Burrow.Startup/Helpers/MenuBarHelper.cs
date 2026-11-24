@@ -3,6 +3,7 @@ using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Terminal.Gui.App;
+using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 
 namespace Burrow.Startup.Helpers;
@@ -29,9 +30,19 @@ public class MenuBarHelper : IMenuBarHelper
         return                                                                                                                                                                                                                                                                                
         [                                                                                                                                                                                                                                                                                     
             new MenuBarItem("_File", [new MenuItem("_Quit", "", () => _app.RequestStop())]),                                                                                                                                                                                                  
-            new MenuBarItem("_Help", [new MenuItem("_About", "", _menuHandler.ShowAbout)]),                                                                                                                                                                                                   
-            new MenuBarItem("_Close Tunnels", BuildTunnelMenuItems())                                                                                                                                                                                                                         
+            new MenuBarItem("_Close Tunnels", BuildTunnelMenuItems()) ,
+            new MenuBarItem("_Help", BuildHelpMenuItems())                                                                                                                                                                                           
+
         ]; 
+    }
+
+    private MenuItem[] BuildHelpMenuItems()
+    {
+        return
+        [
+            new MenuItem("_Check Dependencies Installed","", () => _ = _menuService.CheckDependencyInstallation()),
+            new MenuItem("_About", "", _menuHandler.ShowAbout)
+        ];
     }
     
     private MenuItem[] BuildTunnelMenuItems()
@@ -47,6 +58,13 @@ public class MenuBarHelper : IMenuBarHelper
 
         return open.Select(x =>
             new MenuItem(x.Name, $"{x.LocalPort}", () => _ = _menuService.HandleKillTunnel(x.Name))).ToArray();
-        
+    }
+
+    public StatusBar BuildStatusBar()
+    {
+        StatusBar status = new();
+        status.Add(new Shortcut(Key.F4, "Open Config File", _menuHandler.OpenConfigFileLocation));
+        status.Add(new Shortcut(Key.F5, "Quit", () => _app.RequestStop()));
+        return status;
     }
 }

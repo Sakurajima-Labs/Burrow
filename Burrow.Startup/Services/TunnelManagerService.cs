@@ -11,6 +11,7 @@ namespace Burrow.Startup.Services;
 public class TunnelManagerService : ITunnelManagerService
 {
     private readonly ConcurrentDictionary<string, Process> _tunnels = new();
+    public event Action<string>? TunnelExited;
     
     public bool IsTunnelActive(string tunnelName) => 
     _tunnels.TryGetValue(tunnelName, out var process) && !process.HasExited;
@@ -62,7 +63,20 @@ public class TunnelManagerService : ITunnelManagerService
                 process.Dispose();
                 return TunnelSpawnResult.AsFailure(error);
             }
-            _tunnels.TryAdd(ssmConnection.Name, process);
+
+            
+            var registered = process;
+            _tunnels.TryAdd(ssmConnection.Name, registered);
+            registered.Exited += (_, _) =>
+            {
+                if (_tunnels.TryGetValue(ssmConnection.Name, out var current)
+                    && current == registered
+                    && _tunnels.TryRemove(new KeyValuePair<string, Process>(ssmConnection.Name, registered)))
+                {
+                    registered.Dispose();
+                    TunnelExited?.Invoke(ssmConnection.Name);
+                }
+            };
             return TunnelSpawnResult.AsSuccess();
         }
         catch (Exception ex)

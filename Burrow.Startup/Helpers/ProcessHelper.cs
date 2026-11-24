@@ -65,7 +65,8 @@ public static class ProcessHelper
         
         var process = new Process
         {
-            StartInfo = psi
+            StartInfo = psi,
+            EnableRaisingEvents = true
         };
         
         process.Start();
