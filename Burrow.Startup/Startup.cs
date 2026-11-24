@@ -15,13 +15,15 @@ public static class Startup
         services.AddSingleton(app); // Register Terminal.Gui's IApplication
         services.AddSingleton<ISsmConnectionConfigurationManager>(configManager);
         services.AddSingleton<IMenuNavigationManager>(new MenuNavigationManager(MainMenuOptions.OpenSsmTunnels));
-        services.AddSingleton<SsmConfigEditContext>();
+        services.AddSingleton<ApplicationStateManager>();
 
         services.AddSingleton<IMenuHandler, MenuHandler>();
         services.AddSingleton<IViewFactory, ViewFactory>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IAwsService, AwsService>();
         services.AddSingleton<IMenuService, MenuService>();
+        services.AddSingleton<IApplicationStateManager, ApplicationStateManager>();
+        services.AddTransient<ITunnelManagerService, TunnelManagerService>();
         services.AddTransient<MainWindow>();
     }
 }

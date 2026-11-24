@@ -26,6 +26,11 @@ public class SsmConnectionConfigurationManager : ISsmConnectionConfigurationMana
     
     public IList<string> GetTunnelConfigNames() => Config.SsmConnectionConfigurations.Select(x => x.Name).ToList();
 
+    public List<SsmConnectionConfiguration> GetTunnelConfigurationsById(List<string> names)
+    {
+        return Config.SsmConnectionConfigurations.Where(x => names.Contains(x.Name)).ToList();
+    }
+
     public async Task<ConfigFile> LoadConfigurationAsync(CancellationToken cancellationToken = default)
     {
         await _fileLock.WaitAsync(cancellationToken);

@@ -16,7 +16,7 @@ public class ViewFactory : IViewFactory
     private readonly IMenuService _menuService;
     private readonly IAwsService _awsService;
     private readonly ISsmConnectionConfigurationManager _configManager;
-    private readonly SsmConfigEditContext _editContext;
+    private readonly ApplicationStateManager _editContext;
     
     public ViewFactory(
         IMenuNavigationManager navigationManager,
@@ -24,7 +24,7 @@ public class ViewFactory : IViewFactory
         IMenuService menuService,
         IAwsService awsService,
         ISsmConnectionConfigurationManager configManager,
-        SsmConfigEditContext editContext)
+        ApplicationStateManager editContext)
     {
         _navigationManager = navigationManager;
         _menuHandler = menuHandler;
@@ -86,14 +86,14 @@ public class ViewFactory : IViewFactory
         var txtRemotePortPlaceholder = "5432";
         var txtLocalPortPlaceholder = "5432";
         var txtRegionPlaceholder = "ap-southeast-2";
-        if (_editContext.PendingEditConfiguration != null)
+        if (_editContext.GetPendingEditConfiguration() is SsmConnectionConfiguration ssmConfig)
         {
-            txtNamePlaceholder = _editContext.PendingEditConfiguration.Name;
-            txtBastionPlaceholder = _editContext.PendingEditConfiguration.BastianInstanceId;
-            txtDbUrlPlaceholder = _editContext.PendingEditConfiguration.DatabaseUrl;
-            txtRemotePortPlaceholder = _editContext.PendingEditConfiguration.DatabaseRemotePort.ToString();
-            txtLocalPortPlaceholder = _editContext.PendingEditConfiguration.DatabaseLocalPort.ToString();
-            txtRegionPlaceholder = _editContext.PendingEditConfiguration.Region;
+            txtNamePlaceholder = ssmConfig.Name;
+            txtBastionPlaceholder = ssmConfig.BastianInstanceId;
+            txtDbUrlPlaceholder = ssmConfig.DatabaseUrl;
+            txtRemotePortPlaceholder = ssmConfig.DatabaseRemotePort.ToString();
+            txtLocalPortPlaceholder = ssmConfig.DatabaseLocalPort.ToString();
+            txtRegionPlaceholder = ssmConfig.Region;
         }
 
         var lblName = new Label { Text = "Connection Name:", X = 0, Y = 0 };

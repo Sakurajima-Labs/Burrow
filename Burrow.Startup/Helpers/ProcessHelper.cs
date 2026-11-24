@@ -47,6 +47,62 @@ public static class ProcessHelper
         }
     }
 
+    public static Process StartLongRunning(string fileName, IEnumerable<string> arguments, Action<string>? onOutput = null)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+
+        foreach (var arg in arguments)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+        
+        var process = new Process
+        {
+            StartInfo = psi
+        };
+        
+        process.Start();
+        
+        // Spawn background tasks to read StandardOutput and Error output
+        // Read line by line to keep memory usage minimal
+        _ = Task.Run(async () =>
+        {
+            string? line;
+            while ((line = await process.StandardOutput.ReadLineAsync()) is not null)
+            {
+                onOutput?.Invoke(line);
+            }
+        });
+        
+        _ = Task.Run(async () =>
+        {
+            string? line;
+            while ((line = await process.StandardError.ReadLineAsync()) is not null)
+            {
+                onOutput?.Invoke(line);
+            }
+        });
+
+        return process;
+    }
+    
+    public static void KillTunnel(Process process)
+    {
+        if (!process.HasExited)
+        {
+            process.Kill(entireProcessTree: true);
+            process.WaitForExit();
+        }
+        process.Dispose();
+    }
+
     public static bool OpenInShell(string path)
     {
         if (string.IsNullOrEmpty(path))

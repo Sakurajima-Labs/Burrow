@@ -1,3 +1,4 @@
+using Burrow.Startup.Models.Results;
 using Terminal.Gui.ViewBase;
 
 namespace Burrow.Startup.Interfaces;
@@ -16,4 +17,5 @@ public interface IDialogService
 
     void ShowAboutInfo();
     bool ShowConfirm(string title, string message, string yestText = "Yes", string noText = "No");
+    string BuildPostTunnelOpenMessasge(IReadOnlyDictionary<string, TunnelSpawnResult> results);
 }

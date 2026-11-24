@@ -11,4 +11,5 @@ public interface ISsmConnectionConfigurationManager
     Task AddOrUpdateTunnelConfigurationAsync(SsmConnectionConfiguration item, CancellationToken cancellationToken = default);
     Task RemoveTunnelConfigurationAsync(string name, CancellationToken cancellationToken = default);
     Task SaveFullConfigAsync(CancellationToken cancellationToken = default);
+    List<SsmConnectionConfiguration> GetTunnelConfigurationsById(List<string> names);
 }

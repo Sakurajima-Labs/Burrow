@@ -1,4 +1,6 @@
+using System.Text;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Models.Results;
 using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -118,5 +120,22 @@ public class DialogService : IDialogService
         string message = "TUI designed for the specific purpose of creating tunnels via AWS Session Manager.\nUtilises AWS CLI + Session Manager Plugin and Granted under the hood.\nBuilt with Terminal.Gui v2.";
         
         ShowAlert(title, message);
+    }
+
+    public string BuildPostTunnelOpenMessasge(IReadOnlyDictionary<string, TunnelSpawnResult> results)
+    {
+        StringBuilder message = new StringBuilder();
+        foreach (var result in results)
+        {
+            if (!result.Value.IsSuccess)
+            {
+                message.AppendLine($"Profile: {result.Key} failed to open, error: {result.Value.ErrorMessage}");
+            }
+            else
+            {
+                message.AppendLine($"Profile: {result.Key} opened successfully");
+            }
+        }
+        return message.ToString();
     }
 }

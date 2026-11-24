@@ -13,7 +13,7 @@ public class MenuService : IMenuService
     private CancellationTokenSource? _activeCancellationTokenSource;
     private readonly ISsmConnectionConfigurationManager _configManager;
     private readonly IMenuNavigationManager _navigationManager;
-    private readonly SsmConfigEditContext _editContext;
+    private readonly IApplicationStateManager _applicationStateManager;
     
     
     public MenuService(
@@ -21,13 +21,13 @@ public class MenuService : IMenuService
         IAwsService awsService,
         ISsmConnectionConfigurationManager configManager,
         IMenuNavigationManager navigationManager,
-        SsmConfigEditContext editContext)
+        IApplicationStateManager applicationStateManager)
     {
         _dialogService = dialogService;
         _awsService = awsService;
         _configManager = configManager;
         _navigationManager = navigationManager;
-        _editContext = editContext;
+        _applicationStateManager = applicationStateManager;
         _activeCancellationTokenSource = new CancellationTokenSource();
     }
     
@@ -50,7 +50,7 @@ public class MenuService : IMenuService
             _dialogService.ShowStatus("Authentication", $"Checking credentials for profile '{profileName}'... \n Please do not close this window");
             
             await _awsService.EnsureCredentialsAsync(profileName, _activeCancellationTokenSource.Token);
-
+            _applicationStateManager.SetSelectedAwsProfileName(profileName);
             _dialogService.CloseStatus();
             _dialogService.ShowAlert("Success", $"Authenticated successfully as '{profileName}'!");
             _navigationManager.NavigateTo(OpenSsmTunnelsSubMenu.SelectTunnelsToOpen);
@@ -115,7 +115,7 @@ public class MenuService : IMenuService
         try
         { 
             await _configManager.AddOrUpdateTunnelConfigurationAsync(config);
-            _editContext.Clear();
+            _applicationStateManager.ClearPendingEditConfiguration();
             _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' added successfully!");
             _navigationManager.Pop();
         }

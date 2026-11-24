@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Menus;
+using Burrow.Startup.Models;
+using Burrow.Startup.Models.Results;
 
 namespace Burrow.Startup.Services;
 
@@ -12,6 +15,21 @@ public class AwsService : IAwsService
 {
     // Ensures only 1 authentication attempt runs at a time across concurrent threads/tasks
     private readonly SemaphoreSlim _authLock = new(1, 1);
+    private readonly ITunnelManagerService _tunnelManagerService;
+    private readonly ISsmConnectionConfigurationManager _ssmConnectionConfigurationManager;
+    private readonly IDialogService _dialogService;
+    private readonly IMenuNavigationManager _menuNavigationManager;
+    private readonly IApplicationStateManager _applicationStateManager;
+    
+    public AwsService(ITunnelManagerService tunnelManagerService, ISsmConnectionConfigurationManager ssmConnectionConfigurationManager, 
+        IDialogService dialogService, IMenuNavigationManager menuNavigationManager, IApplicationStateManager applicationStateManager)
+    {
+        _tunnelManagerService = tunnelManagerService;
+        _ssmConnectionConfigurationManager = ssmConnectionConfigurationManager;
+        _dialogService = dialogService;
+        _menuNavigationManager = menuNavigationManager;
+        _applicationStateManager = applicationStateManager;
+    }
     
     public IReadOnlyList<string> GetAwsProfileNames()
     {
@@ -83,6 +101,15 @@ public class AwsService : IAwsService
     
     public async Task HandleOpenSsmTunnels(List<string> profiles)
     {
-        throw new NotImplementedException();
+        var connectionProfiles = _ssmConnectionConfigurationManager.GetTunnelConfigurationsById(profiles);
+        var awsProfile = _applicationStateManager.GetSelectedAwsProfileName();
+        var results = await _tunnelManagerService.SpawnTunnelConnections(awsProfile,connectionProfiles);
+        await HandlePostTunnelOpen(results);
+    }
+
+    private async Task HandlePostTunnelOpen(IReadOnlyDictionary<string, TunnelSpawnResult> results)
+    {
+        _dialogService.ShowAlert("Open Tunnel Results",_dialogService.BuildPostTunnelOpenMessasge(results));
+        _menuNavigationManager.NavigateTo(MainMenu.MainMenu);
     }
 }

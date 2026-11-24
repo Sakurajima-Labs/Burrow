@@ -10,7 +10,7 @@ public class MenuHandler : IMenuHandler
 {
     private readonly IMenuNavigationManager _navigationManager;
     private readonly ISsmConnectionConfigurationManager _configManager;
-    private readonly SsmConfigEditContext _editContext;
+    private readonly ApplicationStateManager _editContext;
     private readonly IDialogService _dialogService;
 
     private CancellationTokenSource? _activeCancellationTokenSource;
@@ -20,7 +20,7 @@ public class MenuHandler : IMenuHandler
     public MenuHandler(
         IMenuNavigationManager navigationManager,
         ISsmConnectionConfigurationManager configManager,
-        SsmConfigEditContext editContext,
+        ApplicationStateManager editContext,
         IDialogService dialogService)
     {
         _navigationManager = navigationManager;
@@ -89,7 +89,7 @@ public class MenuHandler : IMenuHandler
     {
         var ssmConfig = _configManager.Config.SsmConnectionConfigurations
             .FirstOrDefault(c => c.Name == configName);
-        _editContext.PendingEditConfiguration = ssmConfig;
+        _editContext.SetPendingEditConfiguration(ssmConfig);
         _navigationManager.NavigateTo(SsmConfigurationScreenOptions.EditSsmConfiguration);
         await Task.CompletedTask;
     }

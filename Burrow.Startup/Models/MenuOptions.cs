@@ -7,6 +7,12 @@ public class MenuOptions
 
 }
 
+public enum MainMenu
+{
+    [Description("Main Menu")]
+    MainMenu = 0
+}
+
 public enum MainMenuOptions
 {
     [Description("Open SSM Tunnel")]
