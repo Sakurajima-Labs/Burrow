@@ -15,4 +15,5 @@ public interface IDialogService
     void CloseStatus();
 
     void ShowAboutInfo();
+    bool ShowConfirm(string title, string message, string yestText = "Yes", string noText = "No");
 }

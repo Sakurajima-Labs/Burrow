@@ -2,7 +2,7 @@ using Terminal.Gui.ViewBase;
 
 namespace Burrow.Startup.Interfaces;
 
-public interface IMenuViewFactory
+public interface IViewFactory
 {
     View CreateCurrentMenuView();
 }

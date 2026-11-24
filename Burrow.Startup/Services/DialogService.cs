@@ -80,6 +80,17 @@ public class DialogService : IDialogService
         });
     }
 
+    public bool ShowConfirm(string title, string message, string yestText = "Yes", string noText = "No")
+    {
+        // 0 corresponds to the first button (Yes)
+        int? selectedButton = MessageBox.Query(_app, title,message,yestText,noText);
+        if  (selectedButton.HasValue && selectedButton.Value == 0)
+        {
+            return true;
+        }
+        return false;
+    }
+
     public void CloseStatus()
     {
         _app.Invoke(CloseStatusInternal);

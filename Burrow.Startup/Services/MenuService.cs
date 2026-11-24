@@ -1,70 +1,29 @@
-using System.Collections.ObjectModel;
-using Burrow.Startup.Helpers;
+using System.ComponentModel.DataAnnotations;
 using Burrow.Startup.Interfaces;
 using Burrow.Startup.Models;
-using Terminal.Gui.App;
-using Terminal.Gui.ViewBase;
-using Terminal.Gui.Views;
 
 namespace Burrow.Startup.Services;
 
 public class MenuService : IMenuService
 {
-    private readonly ApplicationLifecycleManager _lifecycleManager;
     private readonly IDialogService _dialogService;
     private readonly IAwsService _awsService;
-
-    private CancellationTokenSource? _activeCancellationTokenSource;
-    public event Action? RequestQuit;
-    public event Action<string, string>? RequestMessage;
-
-    // TODO this service is getting a bit messy, need to split it off so it doesn't callback from MenuViewFactory
-    // Maybe make a MenuService and MenuAction handler?
-    public MenuService(ApplicationLifecycleManager lifecycleManager, IDialogService dialogService, IAwsService awsService)
+    private CancellationTokenSource _activeCancellationTokenSource;
+    private readonly ApplicationStateManager _stateManager;
+    
+    public MenuService(IDialogService dialogService, IAwsService awsService, ApplicationStateManager stateManager)
     {
-        _lifecycleManager = lifecycleManager;
         _dialogService = dialogService;
         _awsService = awsService;
+        _activeCancellationTokenSource = new CancellationTokenSource();
+        _stateManager = stateManager;
     }
-
-    public bool TryCancelActiveOperation()
+    
+    public string GetConfigFileLocation()
     {
-        if (_activeCancellationTokenSource != null && !_activeCancellationTokenSource.IsCancellationRequested)
-        {
-            _activeCancellationTokenSource.Cancel();
-            return true; // Active Operation was canceled
-        }
-
-        return false; // No active operation running
+        return _stateManager.GetConfigFileLocation();
     }
-
-
-    public void HandleMainMenuSelection(MainMenuOptions option)
-    {
-        switch (option)
-        {
-            case MainMenuOptions.OpenSsmTunnels:
-                _lifecycleManager.NavigateTo(OpenSsmTunnelsSubMenu.SelectAwsProfile);
-                break;
-
-            case MainMenuOptions.ModifySsmTunnelConfigurations:
-                _lifecycleManager.NavigateTo(ModifySsmTunnelConfigurationsSubMenu.AddNewSsmConfiguration);
-                break;
-
-            case MainMenuOptions.ProgramOptions:
-                _lifecycleManager.NavigateTo(ProgramOptionsSubMenu.ToggleAutoReconnect);
-                break;
-
-            case MainMenuOptions.Exit:
-                RequestQuit?.Invoke();
-                break;
-
-            default:
-                RequestMessage?.Invoke("Selection", $"Selected: {option}");
-                break;
-        }
-    }
-
+    
     // TODO clean this up and implement properly
     public void HandleAwsProfileSelection(string profileName)
     {
@@ -103,19 +62,62 @@ public class MenuService : IMenuService
         }
     }
 
-    public void HandleModifySubMenuSelection(ModifySsmTunnelConfigurationsSubMenu option)
-    {
-        RequestMessage?.Invoke("SubMenu Action", $"Selected: {option}");
+    // TODO Add validation and stuff here
+    // Fix Error handling and stuff
+    public async Task OnAddNewConfigurationSubmitted(SsmConnectionConfiguration config)
+    { 
+        var context = new ValidationContext(config);
+        var results = new List<ValidationResult>();
+        
+        bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
+
+        if (!isValid)
+        {
+            string errorMessage = string.Join("\n", results.Select(r => r.ErrorMessage));
+            _dialogService.ShowAlert("Validation Error", errorMessage);
+            return;
+        }
+        
+        try
+        { 
+            await _stateManager.AddOrUpdateTunnelConfigurationAsync(config);
+            _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' added successfully!");
+            _stateManager.GoBack();
+        }
+        catch (Exception ex)
+        {
+            _dialogService.ShowAlert("Error", $"Failed to save configuration: {ex.Message}");
+        }
     }
 
-    public void HandleProgramSubMenuSelection(ProgramOptionsSubMenu option)
+    public async Task OnDeleteConfigurationSubmitted(string configTunnelName)
     {
-        RequestMessage?.Invoke("SubMenu Action", $"Selected: {option}");
-    }
+        if (string.IsNullOrEmpty(configTunnelName))
+        {
+            return;
+        }
 
-    public void ShowAbout()
-    {
-        _dialogService.ShowAboutInfo();
-    }
+        bool confirmed = _dialogService.ShowConfirm(
+            "Confirm Deletion",
+            $"Are you sure you want to delete the tunnel configuration '{configTunnelName}'?",
+            "Delete",
+            "Cancel"
+            );
 
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            await _stateManager.RemoveTunnelConfigurationAsync(configTunnelName);
+            _dialogService.ShowAlert("Success", $"Tunnel configuration '{configTunnelName}' deleted successfully!");
+            _stateManager.GoBack();
+        }
+        catch (Exception ex)
+        {
+            _dialogService.ShowAlert("Error", $"Failed to delete configuration: {ex.Message}");
+        }
+    }
 }

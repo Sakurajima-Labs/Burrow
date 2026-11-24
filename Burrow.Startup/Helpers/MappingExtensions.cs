@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Burrow.Startup.Models;
 
 namespace Burrow.Startup.Helpers;
 
@@ -8,4 +9,5 @@ public static class MappingExtensions
     {
         return new ObservableCollection<string>(items);
     }
+    
 }

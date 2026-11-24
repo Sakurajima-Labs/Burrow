@@ -8,14 +8,16 @@ namespace Burrow.Startup;
 
 public static class Startup
 {
-    public static void ConfigureServices(IServiceCollection services, IApplication app)
+    public static void ConfigureServices(IServiceCollection services, IApplication app, SsmConnectionConfigurationManager configManager)
     {
         services.AddSingleton(app); // Register Terminal.Gui's IApplication
-        services.AddSingleton(new ApplicationLifecycleManager(MainMenuOptions.OpenSsmTunnels));
-        services.AddSingleton<IMenuService, MenuService>();
-        services.AddSingleton<IMenuViewFactory, MenuViewFactory>();
+        services.AddSingleton(configManager);
+        services.AddSingleton(new ApplicationStateManager(MainMenuOptions.OpenSsmTunnels, configManager));
+        services.AddSingleton<IMenuHandler, MenuHandler>();
+        services.AddSingleton<IViewFactory, ViewFactory>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IAwsService, AwsService>();
+        services.AddSingleton<IMenuService, MenuService>();
         services.AddTransient<MainWindow>();
     }
 }

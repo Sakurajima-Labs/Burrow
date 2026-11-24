@@ -28,8 +28,8 @@ public static class ProcessHelper
             var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
-            // Wait for exit with cancellation support
-            await process.WaitForExitAsync(cancellationToken);
+
+            await Task.WhenAll(process.WaitForExitAsync(cancellationToken), stdoutTask, stderrTask);
 
             var stdout = await stdoutTask;
             var stderr = await stderrTask;
@@ -44,6 +44,29 @@ public static class ProcessHelper
                 process.Kill(entireProcessTree: true);
             }
             throw;
+        }
+    }
+
+    public static bool OpenInShell(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true
+            };
+            Process.Start(psi);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            return false;
         }
     }
 }
