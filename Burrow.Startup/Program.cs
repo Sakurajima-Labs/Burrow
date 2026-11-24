@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Menus;
@@ -57,6 +58,8 @@ public sealed class MainWindow : Runnable
     private readonly IMenuHandler _menuHandler;
     private readonly IMenuService _menuService;
     private readonly IApplication _app;
+    private readonly IMenuBarHelper _menuBarHelper;
+    private readonly MenuBar _menuBar;
 
     public MainWindow(
         IMenuNavigationManager navigationManager,
@@ -65,7 +68,8 @@ public sealed class MainWindow : Runnable
         IViewFactory viewFactory,
         IDialogService dialogService,
         IApplicationStateManager applicationStateManager,
-        IApplication app)
+        IApplication app,
+        IMenuBarHelper menuBarHelper)
     {
         _navigationManager = navigationManager;
         _menuService = menuService;
@@ -73,6 +77,7 @@ public sealed class MainWindow : Runnable
         _viewFactory = viewFactory;
         
         _app = app;
+        _menuBarHelper = menuBarHelper;
 
         Title = "Burrow 🦫";
         
@@ -80,16 +85,13 @@ public sealed class MainWindow : Runnable
         _navigationManager.NavigationChanged += () => _app.Invoke(RefreshMenu);
 
         // --- Menu bar -------------------------------------------------------
-        // TODO add drop down menu for tunnel closure
-        MenuBar menu = new()
+        MenuBar menu = new MenuBar
         {
-            Menus =
-            [
-                new MenuBarItem("_File", [new MenuItem("_Quit", "", () => App?.RequestStop())]),
-                new MenuBarItem("_Help", [new MenuItem("_About", "", _menuHandler.ShowAbout)]),
-                new MenuBarItem("_OpenConfigFile", [new MenuItem("_Open Config File", "", _menuHandler.OpenConfigFileLocation)])
-            ]
+             Menus = _menuBarHelper.BuildMenuBar()
         };
+        _menuBar = menu;
+        
+        applicationStateManager.TunnelStatesChanged += () => _app.Invoke(RefreshTunnelMenu);
 
         // --- Status bar (key hints) ----------------------------------------
         StatusBar status = new();
@@ -157,5 +159,12 @@ public sealed class MainWindow : Runnable
         _contentContainer.SetNeedsLayout();
         _contentContainer.SetNeedsDraw();
         currentView.SetFocus();
+    }
+
+    private void RefreshTunnelMenu()
+    {
+        _menuBar.Menus = _menuBarHelper.BuildMenuBar();
+        _menuBar.SetNeedsLayout();
+        _menuBar.SetNeedsDraw();
     }
 }

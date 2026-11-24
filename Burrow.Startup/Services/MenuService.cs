@@ -187,6 +187,19 @@ public class MenuService : IMenuService
         await _tunnelManagerService.CloseAllTunnels();
         _applicationStateManager.ClearTunnelStates();
         _dialogService.ShowAlert("Tunnels Killed", "Tunnels have been successfully closed");
-        
     }
+
+    public async Task HandleKillTunnel(string tunnelName)
+    {
+        var dialogOption = _dialogService.ShowConfirm("Kill tunnel", $"Are you sure you want to kill the tunnel '{tunnelName}'?", "Kill", "Cancel");
+
+        if (!dialogOption)
+        {
+            return;
+        }
+        await _tunnelManagerService.CloseTunnelConnection(tunnelName);
+        _applicationStateManager.ClearTunnel(tunnelName);
+        _dialogService.ShowAlert("Tunnel Killed", $"Tunnel '{tunnelName}' has been successfully closed");
+    }
+    
 }

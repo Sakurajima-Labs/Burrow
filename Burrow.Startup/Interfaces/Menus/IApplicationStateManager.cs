@@ -16,4 +16,5 @@ public interface IApplicationStateManager
     IReadOnlyDictionary<string, TunnelStatusEntry> TunnelStates { get; }
     void UpdateTunnelState(string name, TunnelStateStatus status, string? detail = null, int? localPort = null);
     void ClearTunnelStates();
+    void ClearTunnel(string connectionName);
 }

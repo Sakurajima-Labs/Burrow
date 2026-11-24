@@ -3,6 +3,8 @@ using Burrow.Startup.Interfaces;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Menus;
+using Terminal.Gui.ViewBase;
+using Terminal.Gui.Views;
 
 namespace Burrow.Startup.Services;
 
@@ -116,4 +118,6 @@ public class MenuHandler : IMenuHandler
         string location = _configManager.GetConfigFileLocation();
         ProcessHelper.OpenInShell(location);
     }
+
+
 }

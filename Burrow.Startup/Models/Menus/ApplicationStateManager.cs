@@ -52,4 +52,10 @@ public class ApplicationStateManager : IApplicationStateManager
         _tunnelStates.Clear();
         TunnelStatesChanged?.Invoke();
     }
+
+    public void ClearTunnel(string connectionName)
+    {
+        _tunnelStates.Remove(connectionName);
+        TunnelStatesChanged?.Invoke();
+    }
 }

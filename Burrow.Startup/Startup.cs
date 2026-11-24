@@ -1,4 +1,6 @@
+using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Menus;
@@ -23,7 +25,8 @@ public static class Startup
         services.AddSingleton<IAwsService, AwsService>();
         services.AddSingleton<IMenuService, MenuService>();
         services.AddSingleton<IApplicationStateManager, ApplicationStateManager>();
-        services.AddTransient<ITunnelManagerService, TunnelManagerService>();
+        services.AddSingleton<IMenuBarHelper, MenuBarHelper>();
+        services.AddSingleton<ITunnelManagerService, TunnelManagerService>();
         services.AddTransient<MainWindow>();
     }
 }

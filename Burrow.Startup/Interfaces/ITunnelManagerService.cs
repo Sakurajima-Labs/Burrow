@@ -9,4 +9,5 @@ public interface ITunnelManagerService
         List<SsmConnectionConfiguration> ssmConnectionConfigurations);
 
     Task CloseAllTunnels();
+    Task CloseTunnelConnection(string connectionName);
 }

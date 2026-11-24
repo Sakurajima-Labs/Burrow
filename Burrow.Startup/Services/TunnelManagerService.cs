@@ -71,7 +71,7 @@ public class TunnelManagerService : ITunnelManagerService
         }
     }
 
-    private Task CloseTunnelConnection(string connectionName)
+    public Task CloseTunnelConnection(string connectionName)
     {
         if (_tunnels.TryRemove(connectionName, out var process))
         {
