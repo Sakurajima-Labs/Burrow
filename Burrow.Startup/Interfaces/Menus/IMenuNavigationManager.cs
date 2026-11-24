@@ -8,5 +8,6 @@ public interface IMenuNavigationManager
     
     void Push<TMenu>(TMenu newMenu) where TMenu : struct, Enum;
     void NavigateTo<TMenu>(TMenu newMenu) where TMenu : struct, Enum;
+    void ResetToRoot();
     bool Pop();
 }

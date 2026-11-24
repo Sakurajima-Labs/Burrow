@@ -236,7 +236,7 @@ public class ViewFactory : IViewFactory
             var selectedItems = new List<string>();
             for (int i = 0; i < observableItems.Count; i++)
             {
-                if (listView.Source.IsMarked(i))
+                if (listView.Source?.IsMarked(i) == true)
                 {
                     selectedItems.Add(observableItems[i]);
                 }

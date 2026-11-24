@@ -27,6 +27,20 @@ public class MenuNavigationManager : IMenuNavigationManager
         NavigationChanged?.Invoke();
     }
 
+    public void ResetToRoot()
+    {
+        if (_history.Count <= 1)
+        {
+            return;
+        }
+
+        while (_history.Count > 1)
+        {
+            _history.Pop();
+        }
+        NavigationChanged?.Invoke();
+    }
+
     public bool Pop()
     {
         if (CanGoBack)

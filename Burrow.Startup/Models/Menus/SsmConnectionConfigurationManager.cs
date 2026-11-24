@@ -59,13 +59,13 @@ public class SsmConnectionConfigurationManager : ISsmConnectionConfigurationMana
         }
     }
     
-    public async Task AddOrUpdateTunnelConfigurationAsync(SsmConnectionConfiguration item, CancellationToken cancellationToken = default)
+    public async Task AddOrUpdateTunnelConfigurationAsync(SsmConnectionConfiguration item, string? originalName, CancellationToken cancellationToken = default)
     {
         await _fileLock.WaitAsync(cancellationToken);
         try
         {
-            Config.SsmConnectionConfigurations.RemoveAll(c => 
-                string.Equals(c.Name, item.Name, StringComparison.OrdinalIgnoreCase));
+            Config.SsmConnectionConfigurations.RemoveAll(c => string.Equals(c.Name, item.Name, StringComparison.OrdinalIgnoreCase) 
+                                                              || (!string.IsNullOrEmpty(originalName) && string.Equals(c.Name, originalName, StringComparison.OrdinalIgnoreCase)));
             
             Config.SsmConnectionConfigurations.Add(item);
             

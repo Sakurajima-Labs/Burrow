@@ -14,7 +14,7 @@ public class ApplicationStateManager : IApplicationStateManager
         return PendingEditConfiguration;
     }
 
-    public void SetPendingEditConfiguration(SsmConnectionConfiguration configuration)
+    public void SetPendingEditConfiguration(SsmConnectionConfiguration? configuration)
     {
         PendingEditConfiguration = configuration;
     }

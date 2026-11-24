@@ -89,8 +89,8 @@ public class MenuService : IMenuService
         }
         
         try
-        { 
-            await _configManager.AddOrUpdateTunnelConfigurationAsync(config);
+        {
+            await _configManager.AddOrUpdateTunnelConfigurationAsync(config, null);
             _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' added successfully!");
             _navigationManager.Pop();
         }
@@ -116,9 +116,10 @@ public class MenuService : IMenuService
         
         try
         { 
-            await _configManager.AddOrUpdateTunnelConfigurationAsync(config);
+            var originalName = _applicationStateManager.GetPendingEditConfiguration()?.Name;
+            await _configManager.AddOrUpdateTunnelConfigurationAsync(config, originalName);
             _applicationStateManager.ClearPendingEditConfiguration();
-            _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' added successfully!");
+            _dialogService.ShowAlert("Success", $"Tunnel configuration '{config.Name}' updated successfully!");
             _navigationManager.Pop();
         }
         catch (Exception ex)

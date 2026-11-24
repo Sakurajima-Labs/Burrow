@@ -49,7 +49,7 @@ public static class ProcessHelper
             return (-1, ex.Message);
 
         }
-        catch (OperationCanceledException ex)
+        catch (OperationCanceledException)
         {
             // Forcibly kill the AWS CLI process and its subprocess tree if cancelled
             try
@@ -152,7 +152,7 @@ public static class ProcessHelper
             Process.Start(psi);
             return true;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return false;
         }

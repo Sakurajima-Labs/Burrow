@@ -107,8 +107,19 @@ public class AwsService : IAwsService
     
     public async Task HandleOpenSsmTunnels(List<string> profiles)
     {
+        if (profiles.Count == 0)
+        {
+            _dialogService.ShowAlert("No Tunnels Selected", "Please mark at least one tunnel to open");
+            return;
+        }
         var connectionProfiles = _ssmConnectionConfigurationManager.GetTunnelConfigurationsById(profiles);
         var awsProfile = _applicationStateManager.GetSelectedAwsProfileName();
+
+        if (string.IsNullOrEmpty(awsProfile))
+        {
+            _dialogService.ShowAlert("No Aws Profile Found", "Failed to get config matching the selected profile name");
+            return;
+        }
 
         foreach (var config in connectionProfiles)
         {
@@ -117,21 +128,35 @@ public class AwsService : IAwsService
         }
         _dialogService.ShowStatus("Connecting", $"Opening SSM tunnels for the following profiles '{MappingExtensions.ConvertListToString(profiles)}'... \n Please do not close this window");
 
-        var results = await _tunnelManagerService.SpawnTunnelConnections(awsProfile, connectionProfiles);
-
-        foreach (var result in results)
+        try
         {
-            _applicationStateManager.UpdateTunnelState(result.Key, result.Value.IsSuccess ? TunnelStateStatus.Connected : TunnelStateStatus.Failed, detail: result.Value.IsSuccess ? null : result.Value.ErrorMessage);
+            var results = await _tunnelManagerService.SpawnTunnelConnections(awsProfile, connectionProfiles);
+
+
+            foreach (var result in results)
+            {
+                _applicationStateManager.UpdateTunnelState(result.Key,
+                    result.Value.IsSuccess ? TunnelStateStatus.Connected : TunnelStateStatus.Failed,
+                    detail: result.Value.IsSuccess ? null : result.Value.ErrorMessage);
+            }
+
+            _dialogService.CloseStatus();
+            await HandlePostTunnelOpen(results);
         }
-        
-        _dialogService.CloseStatus();
-        await HandlePostTunnelOpen(results);
+        catch (Exception ex)
+        {
+            _dialogService.ShowAlert("Error", $"Failed to spawn tunnel connections: {ex.Message}");
+        }
+        finally
+        {
+            _dialogService.CloseStatus();
+        }
     }
 
     private async Task HandlePostTunnelOpen(IReadOnlyDictionary<string, TunnelSpawnResult> results)
     {
         _dialogService.ShowAlert("Open Tunnel Results",_dialogService.BuildPostTunnelOpenMessasge(results));
-        _menuNavigationManager.NavigateTo(MainMenu.MainMenu);
+        _menuNavigationManager.ResetToRoot();
     }
 
     private async Task HandleTunnelExitedAsync(string name)
