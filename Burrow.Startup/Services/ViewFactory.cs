@@ -16,7 +16,7 @@ public class ViewFactory : IViewFactory
     private readonly IMenuService _menuService;
     private readonly IAwsService _awsService;
     private readonly ISsmConnectionConfigurationManager _configManager;
-    private readonly ApplicationStateManager _editContext;
+    private readonly IApplicationStateManager _editContext;
     
     public ViewFactory(
         IMenuNavigationManager navigationManager,
@@ -24,7 +24,7 @@ public class ViewFactory : IViewFactory
         IMenuService menuService,
         IAwsService awsService,
         ISsmConnectionConfigurationManager configManager,
-        ApplicationStateManager editContext)
+        IApplicationStateManager editContext)
     {
         _navigationManager = navigationManager;
         _menuHandler = menuHandler;
