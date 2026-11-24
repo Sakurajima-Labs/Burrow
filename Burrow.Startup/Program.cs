@@ -44,8 +44,15 @@ internal static class Program
         using var serviceProvider = services.BuildServiceProvider();
         Services = serviceProvider;
         var mainWindow = serviceProvider.GetRequiredService<MainWindow>();
-
-        app.Run(mainWindow);
+        var tunnelManager = serviceProvider.GetRequiredService<ITunnelManagerService>();
+        try
+        {
+            app.Run(mainWindow);
+        }
+        finally
+        {
+            await tunnelManager.CloseAllTunnels();
+        }
     }
 }
 
@@ -84,7 +91,10 @@ public sealed class MainWindow : Runnable
         
         dialogService.SetRootView(this);
         _navigationManager.NavigationChanged += () => _app.Invoke(RefreshMenu);
-
+        _menuHandler.RequestQuit += () => _app.RequestStop();
+        _menuHandler.RequestMessage += (title, message) => dialogService.ShowAlert(title, message);
+        
+        
         // --- Menu bar -------------------------------------------------------
         _menuBarItems = _menuBarHelper.BuildMenuBar();
         MenuBar menu = new MenuBar

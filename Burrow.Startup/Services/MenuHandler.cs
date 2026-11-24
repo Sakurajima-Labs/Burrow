@@ -66,7 +66,7 @@ public class MenuHandler : IMenuHandler
                 break;
 
             case MainMenuOptions.Exit:
-                RequestQuit?.Invoke();
+                
                 break;
 
             default:
@@ -118,12 +118,5 @@ public class MenuHandler : IMenuHandler
         string location = _configManager.GetConfigFileLocation();
         ProcessHelper.OpenInShell(location);
     }
-
-    public void QuitAppGracefully()
-    {
-        _menuService.HandleKillAllTunnels();
-        
-    }
-
 
 }
