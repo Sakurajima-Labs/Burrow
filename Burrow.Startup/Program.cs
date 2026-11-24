@@ -5,6 +5,7 @@ using Burrow.Startup.Interfaces;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Menus;
+using Burrow.Startup.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.App; // Application, IApplication, MessageBox
 using Terminal.Gui.Configuration; // ConfigurationManager
@@ -51,6 +52,7 @@ public sealed class MainWindow : Runnable
 {
     private readonly IMenuNavigationManager _navigationManager;
     private readonly View _contentContainer;
+    private readonly View _statusContainer;
     private readonly IViewFactory _viewFactory;
     private readonly IMenuHandler _menuHandler;
     private readonly IMenuService _menuService;
@@ -62,6 +64,7 @@ public sealed class MainWindow : Runnable
         IMenuService menuService,
         IViewFactory viewFactory,
         IDialogService dialogService,
+        IApplicationStateManager applicationStateManager,
         IApplication app)
     {
         _navigationManager = navigationManager;
@@ -77,6 +80,7 @@ public sealed class MainWindow : Runnable
         _navigationManager.NavigationChanged += () => _app.Invoke(RefreshMenu);
 
         // --- Menu bar -------------------------------------------------------
+        // TODO add drop down menu for tunnel closure
         MenuBar menu = new()
         {
             Menus =
@@ -93,17 +97,34 @@ public sealed class MainWindow : Runnable
         status.Add(new Shortcut(Key.F3, "Quit", () => App?.RequestStop()));
         status.Add(new Shortcut(Key.F4, "Open Config File", _menuHandler.OpenConfigFileLocation));
 
-        // --- Content (laid out between the menu and status bars) -----------
+        // --- Content: 70% menu (left) | 30% tunnel status (right) ----------
         _contentContainer = new View()
         {
             X = 0,
             Y = Pos.Bottom(menu),
-            Width = Dim.Fill(),
+            Width = Dim.Percent(70),
             Height = Dim.Fill(status),
             CanFocus = true
         };
 
-        Add(_contentContainer, menu, status);
+        _statusContainer = new View()
+        {
+            X = Pos.Right(_contentContainer),
+            Y = Pos.Bottom(menu),
+            Width = Dim.Fill(),
+            Height = Dim.Fill(status),
+            CanFocus = false
+        };
+
+        _statusContainer.Add(new TunnelStatusView(applicationStateManager)
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Fill()
+        });
+
+        Add(_contentContainer, menu, _statusContainer, status);
 
         // --- Global Esc Key Handler (Pop Navigation Stack) -----------------
         KeyDown += (sender, e) =>

@@ -115,7 +115,7 @@ public class AwsService : IAwsService
 
         foreach (var result in results)
         {
-            _applicationStateManager.UpdateTunnelState(result.Key, result.Value.IsSuccess ? TunnelStateStatus.Connected : TunnelStateStatus.Failed, detail: result.IsSuccess ? null : result.ErrorMessage);
+            _applicationStateManager.UpdateTunnelState(result.Key, result.Value.IsSuccess ? TunnelStateStatus.Connected : TunnelStateStatus.Failed, detail: result.Value.IsSuccess ? null : result.Value.ErrorMessage);
         }
         
         _dialogService.CloseStatus();
