@@ -17,7 +17,7 @@ public static class Startup
         services.AddSingleton(app); // Register Terminal.Gui's IApplication
         services.AddSingleton<ISsmConnectionConfigurationManager>(configManager);
         services.AddSingleton<IMenuNavigationManager>(new MenuNavigationManager(MainMenuOptions.OpenSsmTunnels));
-        services.AddSingleton<ApplicationStateManager>();
+
 
         services.AddSingleton<IMenuHandler, MenuHandler>();
         services.AddSingleton<IViewFactory, ViewFactory>();

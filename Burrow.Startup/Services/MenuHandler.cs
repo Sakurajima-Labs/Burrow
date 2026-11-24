@@ -12,7 +12,7 @@ public class MenuHandler : IMenuHandler
 {
     private readonly IMenuNavigationManager _navigationManager;
     private readonly ISsmConnectionConfigurationManager _configManager;
-    private readonly ApplicationStateManager _editContext;
+    private readonly IApplicationStateManager _editContext;
     private readonly IDialogService _dialogService;
     private readonly IMenuService _menuService;
 
@@ -23,7 +23,7 @@ public class MenuHandler : IMenuHandler
     public MenuHandler(
         IMenuNavigationManager navigationManager,
         ISsmConnectionConfigurationManager configManager,
-        ApplicationStateManager editContext,
+        IApplicationStateManager editContext,
         IDialogService dialogService, 
         IMenuService menuService)
     {
@@ -117,6 +117,12 @@ public class MenuHandler : IMenuHandler
     {
         string location = _configManager.GetConfigFileLocation();
         ProcessHelper.OpenInShell(location);
+    }
+
+    public void QuitAppGracefully()
+    {
+        _menuService.HandleKillAllTunnels();
+        
     }
 
 
