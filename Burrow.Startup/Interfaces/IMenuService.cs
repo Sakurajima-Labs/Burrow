@@ -13,4 +13,6 @@ public interface IMenuService
      Task HandleKillAllTunnels();
      Task HandleKillTunnel(string tunnelName);
      Task CheckDependencyInstallation();
+     bool TryCancelActiveOperation();
+     Task HandleToggleAutoReconnect();
 }

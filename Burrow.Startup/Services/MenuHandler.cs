@@ -15,8 +15,7 @@ public class MenuHandler : IMenuHandler
     private readonly IApplicationStateManager _editContext;
     private readonly IDialogService _dialogService;
     private readonly IMenuService _menuService;
-
-    private CancellationTokenSource? _activeCancellationTokenSource;
+    
     public event Action? RequestQuit;
     public event Action<string, string>? RequestMessage;
 
@@ -36,13 +35,7 @@ public class MenuHandler : IMenuHandler
 
     public bool TryCancelActiveOperation()
     {
-        if (_activeCancellationTokenSource != null && !_activeCancellationTokenSource.IsCancellationRequested)
-        {
-            _activeCancellationTokenSource.Cancel();
-            return true; // Active Operation was canceled
-        }
-
-        return false; // No active operation running
+        return _menuService.TryCancelActiveOperation();
     }
 
     public void HandleMainMenuSelection(MainMenuOptions option)
@@ -106,7 +99,15 @@ public class MenuHandler : IMenuHandler
 
     public void HandleProgramSubMenuSelection(ProgramOptionsSubMenu option)
     {
-        RequestMessage?.Invoke("SubMenu Action", $"Selected: {option}");
+        switch (option)
+        {
+            case ProgramOptionsSubMenu.ToggleAutoReconnect:
+                _ = _menuService.HandleToggleAutoReconnect();
+                break;
+            default:
+                RequestMessage?.Invoke("SubMenu Action", $"Selected: {option}");
+                break;
+        }
     }
     
     public void ShowAbout()

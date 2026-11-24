@@ -30,7 +30,6 @@ public class MenuService : IMenuService
         _configManager = configManager;
         _navigationManager = navigationManager;
         _applicationStateManager = applicationStateManager;
-        _activeCancellationTokenSource = new CancellationTokenSource();
         _tunnelManagerService = tunnelManagerService;
     }
     
@@ -236,5 +235,29 @@ public class MenuService : IMenuService
         }
         
     }
-    
+
+    public bool TryCancelActiveOperation()
+    {
+        if (_activeCancellationTokenSource != null && !_activeCancellationTokenSource.IsCancellationRequested)
+        {
+            _activeCancellationTokenSource.Cancel();
+            return true;
+        }
+        return false;
+    }
+
+    public async Task HandleToggleAutoReconnect()
+    {
+        try
+        {
+            _configManager.Config.AutoReconnect = !_configManager.Config.AutoReconnect;
+            await _configManager.SaveFullConfigAsync();
+            var state = _configManager.Config.AutoReconnect ? "Enabled" : "Disabled";
+            _dialogService.ShowAlert("Program Options", $"Auto Reconnect is now {state}");
+        }
+        catch (Exception ex)
+        {
+            _dialogService.ShowAlert("Error", $"Failed to update Auto Reconnect setting: {ex.Message}");
+        }
+    }
 }

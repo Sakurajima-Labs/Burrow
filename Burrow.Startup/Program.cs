@@ -127,7 +127,7 @@ public sealed class MainWindow : Runnable
             CanFocus = false
         };
 
-        _statusContainer.Add(new TunnelStatusView(applicationStateManager)
+        _statusContainer.Add(new TunnelStatusView(applicationStateManager, app )
         {
             X = 0,
             Y = 0,
@@ -160,6 +160,10 @@ public sealed class MainWindow : Runnable
         // Global Esc Handler
         KeyDown += (sender, e) =>
         {
+            if (e.KeyCode != Key.Esc)
+            {
+                return;
+            }
             if (_menuHandler.TryCancelActiveOperation())
             {
                 e.Handled = true;
