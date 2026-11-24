@@ -55,15 +55,19 @@ public sealed class MainWindow : Runnable
     public MainWindow(
         ApplicationLifecycleManager lifecycleManager,
         IMenuService menuService,
-        IMenuViewFactory menuViewFactory, IApplication app)
+        IMenuViewFactory menuViewFactory,
+        IDialogService dialogService,
+        IApplication app)
     {
         _lifecycleManager = lifecycleManager;
         _menuService = menuService;
         _menuViewFactory = menuViewFactory;
+        
         _app = app;
 
         Title = "Burrow 🦫";
-
+        
+        dialogService.SetRootView(this);
         _lifecycleManager.StateChanged += () => _app.Invoke(RefreshMenu);
 
         // --- Menu bar -------------------------------------------------------
@@ -99,6 +103,13 @@ public sealed class MainWindow : Runnable
         // --- Global Esc Key Handler (Pop Navigation Stack) -----------------
         KeyDown += (sender, e) =>
         {
+            // Handle cancellation of actions via global CancellationToken
+            if (_menuService.TryCancelActiveOperation())
+            {
+                e.Handled = true;
+                return;
+            }
+            
             if (e.KeyCode == Key.Esc)
             {
                 // Return back one layer of menu if possible
@@ -117,12 +128,9 @@ public sealed class MainWindow : Runnable
     // --- Dynamic Render Loop ------------------------------------------------
     private void RefreshMenu()
     {
-
             _contentContainer.RemoveAll();
-
             View currentView = _menuViewFactory.CreateCurrentMenuView();
             _contentContainer.Add(currentView);
-
             _contentContainer.SetNeedsLayout();
             _contentContainer.SetNeedsDraw();
             currentView.SetFocus();

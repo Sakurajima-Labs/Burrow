@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
 
 namespace Burrow.Startup.Services;
@@ -49,26 +50,26 @@ public class AwsService : IAwsService
     }
 
     // TODO implement proper cancellation via cancellationToken during the process execution
-    public async Task EnsureCredentialsAsync(string profile, CancellationToken cancellationToken)
+    public async Task EnsureCredentialsAsync(string profile, CancellationToken cancellationToken = default)
     {
         await _authLock.WaitAsync(cancellationToken);
         try
         {
-            var (stsCode, stsOutput) = await RunProcessAsync("aws", $"sts get-caller-identity --profile \"{profile}\"", cancellationToken);
+            var (stsCode, stsOutput) = await ProcessHelper.RunAsync("aws", $"sts get-caller-identity --profile \"{profile}\"", cancellationToken);
             if (stsCode == 0)
             {
                 return; // Credentials valid
             }
             
             // Token expired -> Trigger SSO Login (opens browser)
-            var (loginCode, loginOutput) = await RunProcessAsync("aws", $"sso login --profile \"{profile}\"", cancellationToken);
+            var (loginCode, loginOutput) = await ProcessHelper.RunAsync("aws", $"sso login --profile \"{profile}\"", cancellationToken);
             if (loginCode != 0)
             {
                 throw new InvalidOperationException($"AWS SSO login failed: {loginOutput}");
             }
 
             // Re-verify after login
-            var (recheckCode, recheckOutput) = await RunProcessAsync("aws", $"sts get-caller-identity --profile \"{profile}\"", cancellationToken);
+            var (recheckCode, recheckOutput) = await ProcessHelper.RunAsync("aws", $"sts get-caller-identity --profile \"{profile}\"", cancellationToken);
             if (recheckCode != 0)
             {
                 throw new InvalidOperationException($"Credentials still invalid after SSO login: {recheckOutput}");
@@ -81,34 +82,5 @@ public class AwsService : IAwsService
     }
     
     
-    private static async Task<(int ExitCode, string Output)> RunProcessAsync(
-        string fileName, 
-        string arguments, 
-        CancellationToken cancellationToken)
-    {
-        var psi = new ProcessStartInfo
-        {
-            FileName = fileName,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        using var process = new Process();
-        process.StartInfo = psi;
-        process.Start();
-        
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
-
-        await process.WaitForExitAsync(cancellationToken);
-
-        var stdout = await stdoutTask;
-        var stderr = await stderrTask;
-        
-        var combinedOutput = $"{stdout}\n{stderr}".Trim();
-        return (process.ExitCode, combinedOutput);
-    }
+    
 }

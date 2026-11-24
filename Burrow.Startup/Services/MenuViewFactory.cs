@@ -25,22 +25,22 @@ public class MenuViewFactory : IMenuViewFactory
         return _lifecycleManager.CurrentMenuState switch
         {
             MainMenuOptions _ =>
-                ReturnEnumMenuView<MainMenuOptions>(_menuService.HandleMainMenuSelection),
+                CreateEnumMenuView<MainMenuOptions>(_menuService.HandleMainMenuSelection),
 
             OpenSsmTunnelsSubMenu _ => 
-                ReturnStringMenuView(_awsService.GetAwsProfileNames().ConvertToObservableCollection(), _menuService.HandleAwsProfileSelection),
+                CreateStringMenuView(_awsService.GetAwsProfileNames().ConvertToObservableCollection(), _menuService.HandleAwsProfileSelection),
             
             ModifySsmTunnelConfigurationsSubMenu _ =>
-                ReturnEnumMenuView<ModifySsmTunnelConfigurationsSubMenu>(_menuService.HandleModifySubMenuSelection),
+                CreateEnumMenuView<ModifySsmTunnelConfigurationsSubMenu>(_menuService.HandleModifySubMenuSelection),
 
             ProgramOptionsSubMenu _ =>
-                ReturnEnumMenuView<ProgramOptionsSubMenu>(_menuService.HandleProgramSubMenuSelection),
+                CreateEnumMenuView<ProgramOptionsSubMenu>(_menuService.HandleProgramSubMenuSelection),
 
             _ => new View()
         };
     }
     
-    public ListView ReturnStringMenuView(ObservableCollection<string> observableItems, Action<string> onAccept)
+    private ListView CreateStringMenuView(ObservableCollection<string> observableItems, Action<string> onAccept)
     {
 
         ListView listView = new()
@@ -71,7 +71,7 @@ public class MenuViewFactory : IMenuViewFactory
         return listView;
     }
 
-    public ListView ReturnEnumMenuView<T>(Action<T> onAccept) where T : struct, Enum
+    private ListView CreateEnumMenuView<T>(Action<T> onAccept) where T : struct, Enum
     {
         var options = Enum.GetValues<T>().ToList();
         var descriptions = options

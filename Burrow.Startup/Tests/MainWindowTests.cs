@@ -13,6 +13,7 @@ using Xunit;
 
 // TODO Fix Tests
 // Move to NUnit/NSubstitue
+// TODO look at using: aws ssologout --profile <profile> to test the authentication flow
 public class MainWindowTests
 {
     //[Fact]

@@ -14,6 +14,7 @@ public class MenuService : IMenuService
     private readonly IDialogService _dialogService;
     private readonly IAwsService _awsService;
 
+    private CancellationTokenSource? _activeCancellationTokenSource;
     public event Action? RequestQuit;
     public event Action<string, string>? RequestMessage;
 
@@ -25,7 +26,18 @@ public class MenuService : IMenuService
         _dialogService = dialogService;
         _awsService = awsService;
     }
-    
+
+    public bool TryCancelActiveOperation()
+    {
+        if (_activeCancellationTokenSource != null && !_activeCancellationTokenSource.IsCancellationRequested)
+        {
+            _activeCancellationTokenSource.Cancel();
+            return true; // Active Operation was canceled
+        }
+
+        return false; // No active operation running
+    }
+
 
     public void HandleMainMenuSelection(MainMenuOptions option)
     {
@@ -61,19 +73,33 @@ public class MenuService : IMenuService
     
     private async Task AuthenticateAndConnectAsync(string profileName)
     {
+        _activeCancellationTokenSource?.Dispose();
+        _activeCancellationTokenSource = new CancellationTokenSource();
         try
         {
-            _dialogService.ShowMessageDebug("Authentication", $"Checking credentials for profile '{profileName}'...");
-        
-            // Non-blocking call that prompts SSO login if needed
-            await _awsService.EnsureCredentialsAsync(profileName, cancellationToken: CancellationToken.None);
-
-            _dialogService.ShowMessageDebug("Success", $"Authenticated successfully as '{profileName}'!");
+            _dialogService.ShowStatus("Authentication", $"Checking credentials for profile '{profileName}'... \n Please do not close this window");
             
+            await _awsService.EnsureCredentialsAsync(profileName, _activeCancellationTokenSource.Token);
+
+            _dialogService.CloseStatus();
+            _dialogService.ShowAlert("Success", $"Authenticated successfully as '{profileName}'!");
+
+
+        }
+        catch (OperationCanceledException)
+        {
+            _dialogService.CloseStatus();
+            _dialogService.ShowAlert("Authentication Cancelled", "Authentication was cancelled by the user.");
         }
         catch (Exception ex)
         {
-            _dialogService.ShowMessageDebug("Authentication Failed", ex.Message);
+            _dialogService.CloseStatus();
+            _dialogService.ShowAlert("Authentication Failed", ex.Message);
+        }
+        finally
+        {
+            _activeCancellationTokenSource?.Dispose();
+            _activeCancellationTokenSource = null;
         }
     }
 

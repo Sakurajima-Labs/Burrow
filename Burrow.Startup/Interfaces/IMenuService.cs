@@ -13,4 +13,6 @@ public interface IMenuService
     void HandleProgramSubMenuSelection(ProgramOptionsSubMenu option);
     void ShowAbout();
     void HandleAwsProfileSelection(string profileName);
+
+    bool TryCancelActiveOperation();
 }
