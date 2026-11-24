@@ -1,0 +1,46 @@
+using System.ComponentModel;
+
+namespace Burrow.Startup.Models;
+
+public class MenuOptions
+{
+
+}
+
+public enum MainMenuOptions
+{
+    [Description("Open SSM Tunnel")]
+    OpenSsmTunnels = 0,
+    [Description("Modify SSM Configurations")]
+    ModifySsmTunnelConfigurations = 1,
+    [Description("Close All Tunnels")]
+    CloseAllTunnels = 2,
+    [Description("Program Options")]
+    ProgramOptions = 3,
+    [Description("Exit Program")]
+    Exit = 4,
+}
+
+public enum OpenSsmTunnelsSubMenu
+{
+    [Description("Select AWS Profile")]
+    SelectAwsProfile = 0,
+}
+
+
+public enum ModifySsmTunnelConfigurationsSubMenu
+{
+    [Description("Add new SSM Configuration")]
+    AddNewSsmConfiguration = 0,
+    [Description("Modify SSM Configuration")]
+    ModifySsmTunnelConfiguration = 1,
+    [Description("Delete SSM Configuration")]
+    DeleteSsmTunnelConfiguration = 2,
+}
+
+public enum ProgramOptionsSubMenu
+{
+    [Description("Toggle Auto Reconnect")]
+    ToggleAutoReconnect = 0,
+}
+

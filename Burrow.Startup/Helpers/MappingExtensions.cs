@@ -1,0 +1,11 @@
+using System.Collections.ObjectModel;
+
+namespace Burrow.Startup.Helpers;
+
+public static class MappingExtensions
+{
+    public static ObservableCollection<string> ConvertToObservableCollection(this IEnumerable<string> items)
+    {
+        return new ObservableCollection<string>(items);
+    }
+}
