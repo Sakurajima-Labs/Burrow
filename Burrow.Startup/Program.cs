@@ -45,6 +45,7 @@ internal static class Program
         Services = serviceProvider;
         var mainWindow = serviceProvider.GetRequiredService<MainWindow>();
         var tunnelManager = serviceProvider.GetRequiredService<ITunnelManagerService>();
+        Application.MaximumIterationsPerSecond = 60;
         try
         {
             app.Run(mainWindow);
