@@ -46,6 +46,14 @@ public enum ModifySsmTunnelConfigurationsSubMenu
     DeleteSsmTunnelConfiguration = 2,
 }
 
+public enum AddNewSsmConfigurationOptionSubOptionsMenu
+{
+    [Description("Match EC2 by Instance Id")]
+    LinkByInstanceId = 0,
+    [Description("Match EC2 by Asg Tags")]
+    LinkByAsgTags = 1,
+}
+
 public enum SsmConfigurationScreenOptions
 {
     [Description("Render SSM Configuration Screen")]

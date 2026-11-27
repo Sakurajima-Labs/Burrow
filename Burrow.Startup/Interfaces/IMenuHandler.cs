@@ -11,6 +11,7 @@ public interface IMenuHandler
     void HandleMainMenuSelection(MainMenuOptions option);
     void HandleModifySubMenuSelection(ModifySsmTunnelConfigurationsSubMenu option);
     void HandleProgramSubMenuSelection(ProgramOptionsSubMenu option);
+    void HandleAddSsmConfigurationOptionSubOptions(AddNewSsmConfigurationOptionSubOptionsMenu option);
     
     bool TryCancelActiveOperation();
     void ShowAbout();

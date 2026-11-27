@@ -76,10 +76,38 @@ public class MenuService : IMenuService
 
     public async Task OnAddNewConfigurationSubmitted(SsmConnectionConfiguration config)
     { 
+        
         var context = new ValidationContext(config);
         var results = new List<ValidationResult>();
         
+        if (config.UseAsgTagsForPairing == true)
+        {
+            config.AsgTags = config.AsgTags.ToDictionary(
+                kvp => kvp.Key.Trim(),
+                kvp => kvp.Value.Trim());
+            
+            var emptyKeys = config.AsgTags
+                .Where(kvp => string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value))
+                .Select(kvp => kvp.Key).ToList();
+
+            if (emptyKeys.Count != 0)
+            {
+                var errorMessage = $"Asg Tags with the following Keys are not valid: {string.Join(", ", emptyKeys)}";
+                ValidationResult error = new ValidationResult(errorMessage);
+                results.Add(error);
+            }
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(config.BastianInstanceId))
+            {
+                ValidationResult error = new ValidationResult(" \"Mandatory BastionId is not provided for this config type\"");
+                results.Add(error);
+            }
+        }
+        
         bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
+
 
         if (!isValid)
         {
@@ -104,6 +132,32 @@ public class MenuService : IMenuService
     { 
         var context = new ValidationContext(config);
         var results = new List<ValidationResult>();
+        
+        if (config.UseAsgTagsForPairing == true)
+        {
+            config.AsgTags = config.AsgTags.ToDictionary(
+                kvp => kvp.Key.Trim(),
+                kvp => kvp.Value.Trim());
+            
+            var emptyKeys = config.AsgTags
+                .Where(kvp => string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value))
+                .Select(kvp => kvp.Key).ToList();
+
+            if (emptyKeys.Count != 0)
+            {
+                var errorMessage = $"Asg Tags with the following Keys are not valid: {string.Join(", ", emptyKeys)}";
+                ValidationResult error = new ValidationResult(errorMessage);
+                results.Add(error);
+            }
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(config.BastianInstanceId))
+            {
+                ValidationResult error = new ValidationResult(" \"Mandatory BastionId is not provided for this config type\"");
+                results.Add(error);
+            }
+        }
         
         bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
 
@@ -273,4 +327,6 @@ public class MenuService : IMenuService
             _dialogService.ShowAlert("Error", $"Failed to update Auto Reconnect setting: {ex.Message}");
         }
     }
+    
+    
 }

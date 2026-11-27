@@ -109,6 +109,19 @@ public class MenuHandler : IMenuHandler
                 break;
         }
     }
+
+    public void HandleAddSsmConfigurationOptionSubOptions(AddNewSsmConfigurationOptionSubOptionsMenu option)
+    {
+        switch (option)
+        {
+            case AddNewSsmConfigurationOptionSubOptionsMenu.LinkByInstanceId:
+                _navigationManager.NavigateTo(AddNewSsmConfigurationOptionSubOptionsMenu.LinkByInstanceId);
+                break;
+            case AddNewSsmConfigurationOptionSubOptionsMenu.LinkByAsgTags:
+                _navigationManager.NavigateTo(AddNewSsmConfigurationOptionSubOptionsMenu.LinkByAsgTags);
+                break;
+        }
+    }
     
     public void ShowAbout()
     {
