@@ -83,18 +83,13 @@ public class ViewFactory : IViewFactory
     {
 
         var existing = _editContext.GetPendingEditConfiguration();
-        
-        // Link by Instance Id
-        if (!string.IsNullOrEmpty(existing.BastianInstanceId))
-        {
-            return CreateEditInstanceIdConfigForm(existing, onSubmitAsync);
-        }
-        else
-        {
-            // Link by Asg Tag
-            return CreateEditAsgTagConfigForm(existing, onSubmitAsync);
-        }
 
+        if (existing == null)
+        {
+            return CreateEmptyContainer("No configuration selected.");
+        }
+        return existing.UseAsgTagsForPairing ? CreateEditAsgTagConfigForm(existing, onSubmitAsync) : CreateEditInstanceIdConfigForm(existing, onSubmitAsync);
+        
     }
 
 

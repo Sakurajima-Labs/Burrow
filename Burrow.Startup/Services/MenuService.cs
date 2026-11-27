@@ -82,17 +82,30 @@ public class MenuService : IMenuService
         
         if (config.UseAsgTagsForPairing == true)
         {
-            config.AsgTags = config.AsgTags.ToDictionary(
-                kvp => kvp.Key.Trim(),
-                kvp => kvp.Value.Trim());
-            
-            var emptyKeys = config.AsgTags
-                .Where(kvp => string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value))
-                .Select(kvp => kvp.Key).ToList();
-
-            if (emptyKeys.Count != 0)
+            var errorMessage = string.Empty;
+            if (config.AsgTags.Count != 0)
             {
-                var errorMessage = $"Asg Tags with the following Keys are not valid: {string.Join(", ", emptyKeys)}";
+                config.AsgTags = config.AsgTags.ToDictionary(
+                    kvp => kvp.Key.Trim(),
+                    kvp => kvp.Value.Trim());
+            
+                var emptyKeys = config.AsgTags
+                    .Where(kvp => string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value))
+                    .Select(kvp => kvp.Key).ToList();
+
+                if (emptyKeys.Count != 0)
+                {
+                    errorMessage = $"Asg Tags with the following Keys are not valid: {string.Join(", ", emptyKeys)}";
+                }
+
+            }
+            else
+            {
+                errorMessage = $"Asg Tags are required for this config type";
+            }
+
+            if (errorMessage != string.Empty)
+            {
                 ValidationResult error = new ValidationResult(errorMessage);
                 results.Add(error);
             }
@@ -109,7 +122,7 @@ public class MenuService : IMenuService
         bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
 
 
-        if (!isValid)
+        if (!isValid || results.Count > 0)
         {
             string errorMessage = string.Join("\n", results.Select(r => r.ErrorMessage));
             _dialogService.ShowAlert("Validation Error", errorMessage);
@@ -135,21 +148,34 @@ public class MenuService : IMenuService
         
         if (config.UseAsgTagsForPairing == true)
         {
-            config.AsgTags = config.AsgTags.ToDictionary(
-                kvp => kvp.Key.Trim(),
-                kvp => kvp.Value.Trim());
-            
-            var emptyKeys = config.AsgTags
-                .Where(kvp => string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value))
-                .Select(kvp => kvp.Key).ToList();
-
-            if (emptyKeys.Count != 0)
+            var errorMessage = string.Empty;
+            if (config.AsgTags.Count != 0)
             {
-                var errorMessage = $"Asg Tags with the following Keys are not valid: {string.Join(", ", emptyKeys)}";
+                config.AsgTags = config.AsgTags.ToDictionary(
+                    kvp => kvp.Key.Trim(),
+                    kvp => kvp.Value.Trim());
+            
+                var emptyKeys = config.AsgTags
+                    .Where(kvp => string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value))
+                    .Select(kvp => kvp.Key).ToList();
+
+                if (emptyKeys.Count != 0)
+                {
+                    errorMessage = $"Asg Tags with the following Keys are not valid: {string.Join(", ", emptyKeys)}";
+                }
+
+            }
+            else
+            {
+                errorMessage = $"Asg Tags are required for this config type";
+            }
+
+            if (errorMessage != string.Empty)
+            {
                 ValidationResult error = new ValidationResult(errorMessage);
                 results.Add(error);
             }
-        }
+        }        
         else
         {
             if (string.IsNullOrEmpty(config.BastianInstanceId))
@@ -161,7 +187,7 @@ public class MenuService : IMenuService
         
         bool isValid = Validator.TryValidateObject(config, context, results, validateAllProperties: true);
 
-        if (!isValid)
+        if (!isValid || results.Count > 0)
         {
             string errorMessage = string.Join("\n", results.Select(r => r.ErrorMessage));
             _dialogService.ShowAlert("Validation Error", errorMessage);
