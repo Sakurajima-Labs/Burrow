@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
 using Burrow.Startup.Models;
@@ -32,10 +33,37 @@ public class TunnelManagerService : ITunnelManagerService
         await CloseTunnelConnection(ssmConnection.Name); // Close and restart upon every attempt for a fresh/reset connection
 
         var startupOutput = new StringBuilder();
-
+        var localInstanceId = ssmConnection.BastianInstanceId;
         try
         {
-            var process = ProcessHelper.StartLongRunning("aws", BuildConnectionCommand(selectedAwsProfile,ssmConnection), line =>
+            if (ssmConnection.UseAsgTagsForPairing)
+            {
+                var resolveInstanceCommand = InstanceResolver.BuildResolveEc2InstanceIdByAsgTagsCommand(selectedAwsProfile, ssmConnection);
+
+                var (stsCode, stsOutput) = await ProcessHelper.RunAsync("aws", resolveInstanceCommand, CancellationToken.None);
+                if (stsCode == 0)
+                {
+                    var deserialisedIds = JsonSerializer.Deserialize<List<string>>(stsOutput) ?? [];
+
+                    if (deserialisedIds.Count > 0)
+                    {
+                        // Pick a random index. Having set logic might screw us over in the future if we keep connecting to an Instance having issues
+                        // Random pick at least helps to avoid consecutive failures
+                        int randomIndex = Random.Shared.Next(deserialisedIds.Count);
+                        localInstanceId = deserialisedIds[randomIndex];
+                    }
+                    else
+                    {
+                        return TunnelSpawnResult.AsFailure($"Config has connect by AsgTags enabled & failed to resolve InstanceId from ASG tags: {stsOutput}");
+                    }
+                }
+                else
+                {
+                    return TunnelSpawnResult.AsFailure($"Config has connect by AsgTags enabled & unexpected error occured when attempting to resolve InstanceId, output: {stsOutput}");
+                }
+            }
+            
+            var process = ProcessHelper.StartLongRunning("aws", BuildConnectionCommand(selectedAwsProfile,ssmConnection, localInstanceId ), line =>
             {
 
                 lock (startupOutput)
@@ -116,13 +144,13 @@ public class TunnelManagerService : ITunnelManagerService
     
 
 
-    private string[] BuildConnectionCommand(string selectedAwsProfile,SsmConnectionConfiguration ssmConnection)
+    private string[] BuildConnectionCommand(string selectedAwsProfile,SsmConnectionConfiguration ssmConnection, string instanceId)
     {
         return
         [
             "ssm",
             "start-session",
-            "--target", ssmConnection.BastianInstanceId,
+            "--target", instanceId,
             "--document-name", "AWS-StartPortForwardingSessionToRemoteHost",
             "--parameters", BuildCommandParameters(ssmConnection),
             "--region", ssmConnection.Region,
