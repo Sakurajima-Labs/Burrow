@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Results;
 
@@ -11,8 +12,21 @@ namespace Burrow.Startup.Services;
 
 public class TunnelManagerService : ITunnelManagerService
 {
-    private readonly ConcurrentDictionary<string, Process> _tunnels = new();
+    private readonly ConcurrentDictionary<string, IProcessHandle> _tunnels = new();
+    private readonly IProcessRunner _processRunner;
+    private readonly TimeSpan _startupProbeWindow;
+    private readonly TimeSpan _startupPollInterval;
     public event Action<string>? TunnelExited;
+
+    public TunnelManagerService(
+        IProcessRunner? processRunner = null,
+        TimeSpan? startupProbeWindow = null,
+        TimeSpan? startupPollInterval = null)
+    {
+        _processRunner = processRunner ?? new ProcessRunner();
+        _startupProbeWindow = startupProbeWindow ?? TimeSpan.FromSeconds(5);
+        _startupPollInterval = startupPollInterval ?? TimeSpan.FromMilliseconds(250);
+    }
     
     public bool IsTunnelActive(string tunnelName) => 
     _tunnels.TryGetValue(tunnelName, out var process) && !process.HasExited;
@@ -40,7 +54,7 @@ public class TunnelManagerService : ITunnelManagerService
             {
                 var resolveInstanceCommand = InstanceResolver.BuildResolveEc2InstanceIdByAsgTagsCommand(selectedAwsProfile, ssmConnection);
 
-                var (stsCode, stsOutput) = await ProcessHelper.RunAsync("aws", resolveInstanceCommand, CancellationToken.None);
+                var (stsCode, stsOutput) = await _processRunner.RunAsync("aws", resolveInstanceCommand, CancellationToken.None);
                 if (stsCode == 0)
                 {
                     var deserialisedIds = JsonSerializer.Deserialize<List<string>>(stsOutput) ?? [];
@@ -63,7 +77,7 @@ public class TunnelManagerService : ITunnelManagerService
                 }
             }
             
-            var process = ProcessHelper.StartLongRunning("aws", BuildConnectionCommand(selectedAwsProfile,ssmConnection, localInstanceId ), line =>
+            var process = _processRunner.StartLongRunning("aws", BuildConnectionCommand(selectedAwsProfile,ssmConnection, localInstanceId ), line =>
             {
 
                 lock (startupOutput)
@@ -78,9 +92,9 @@ public class TunnelManagerService : ITunnelManagerService
             // Probe: failure modes (port in use, bad creds, unreachable target)
             // all exit fast, so a process still alive after the window is up.
             var startedAt = Environment.TickCount64;
-            while (!process.HasExited && Environment.TickCount64 - startedAt < TimeSpan.FromSeconds(5).TotalMilliseconds)
+            while (!process.HasExited && Environment.TickCount64 - startedAt < _startupProbeWindow.TotalMilliseconds)
             {
-                await Task.Delay(250);
+                await Task.Delay(_startupPollInterval);
             }
             // Process immediate crashes
             if (process.HasExited)
@@ -107,7 +121,7 @@ public class TunnelManagerService : ITunnelManagerService
             {
                 if (_tunnels.TryGetValue(ssmConnection.Name, out var current)
                     && current == registered
-                    && _tunnels.TryRemove(new KeyValuePair<string, Process>(ssmConnection.Name, registered)))
+                    && _tunnels.TryRemove(new KeyValuePair<string, IProcessHandle>(ssmConnection.Name, registered)))
                 {
                     registered.Dispose();
                     TunnelExited?.Invoke(ssmConnection.Name);
@@ -125,7 +139,7 @@ public class TunnelManagerService : ITunnelManagerService
     {
         if (_tunnels.TryRemove(connectionName, out var process))
         {
-            ProcessHelper.KillTunnel(process);
+            process.Kill();
         }
         return Task.CompletedTask;
     }
@@ -136,7 +150,7 @@ public class TunnelManagerService : ITunnelManagerService
         {
             if (_tunnels.TryRemove(name, out var p))
             {
-                ProcessHelper.KillTunnel(p);
+                p.Kill();
             }
         }
         return Task.CompletedTask;

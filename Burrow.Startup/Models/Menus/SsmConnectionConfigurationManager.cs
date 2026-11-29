@@ -5,7 +5,7 @@ namespace Burrow.Startup.Models.Menus;
 
 public class SsmConnectionConfigurationManager : ISsmConnectionConfigurationManager
 {
-    private readonly string _configDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Burrow");
+    private readonly string _configDirectory;
     private readonly string _configFilePath;
     private readonly SemaphoreSlim _fileLock = new(1, 1);
 
@@ -18,7 +18,13 @@ public class SsmConnectionConfigurationManager : ISsmConnectionConfigurationMana
     public ConfigFile Config { get; private set; } = new();
 
     public SsmConnectionConfigurationManager()
+        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Burrow"))
     {
+    }
+
+    public SsmConnectionConfigurationManager(string configDirectory)
+    {
+        _configDirectory = configDirectory;
         _configFilePath = Path.Combine(_configDirectory, "config.json");
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Menus;
@@ -16,6 +17,7 @@ public class MenuService : IMenuService
     private readonly IMenuNavigationManager _navigationManager;
     private readonly IApplicationStateManager _applicationStateManager;
     private readonly ITunnelManagerService _tunnelManagerService;
+    private readonly IProcessRunner _processRunner;
     
     public MenuService(
         IDialogService dialogService,
@@ -23,7 +25,8 @@ public class MenuService : IMenuService
         ISsmConnectionConfigurationManager configManager,
         IMenuNavigationManager navigationManager,
         IApplicationStateManager applicationStateManager,
-        ITunnelManagerService tunnelManagerService)
+        ITunnelManagerService tunnelManagerService,
+        IProcessRunner? processRunner = null)
     {
         _dialogService = dialogService;
         _awsService = awsService;
@@ -31,6 +34,7 @@ public class MenuService : IMenuService
         _navigationManager = navigationManager;
         _applicationStateManager = applicationStateManager;
         _tunnelManagerService = tunnelManagerService;
+        _processRunner = processRunner ?? new ProcessRunner();
     }
     
     public string GetConfigFileLocation()
@@ -290,19 +294,19 @@ public class MenuService : IMenuService
         {
             _dialogService.ShowStatus("Checking Dependencies installed",
                 "Checking system to ensure third party packages (AWS CLI, Granted & Session Manager Plugin) are installed on the system... Please wait");
-            var (awsCliStsCode, awsCliStsOutput) = await ProcessHelper.RunAsync("aws", ["--version"]);
+            var (awsCliStsCode, awsCliStsOutput) = await _processRunner.RunAsync("aws", ["--version"]);
             if (awsCliStsCode != 0)
             {
                 errorMessages.Add("AWS CLI is not installed or not in the system path.");
             }
 
-            var (grantedStsCode, grantedStsOutput) = await ProcessHelper.RunAsync("granted", ["-v"]);
+            var (grantedStsCode, grantedStsOutput) = await _processRunner.RunAsync("granted", ["-v"]);
             if (grantedStsCode != 0)
             {
                 errorMessages.Add("Granted is not installed or not in the system path.");
             }
 
-            var (ssmStsCode, ssmStsOutput) = await ProcessHelper.RunAsync("session-manager-plugin", []);
+            var (ssmStsCode, ssmStsOutput) = await _processRunner.RunAsync("session-manager-plugin", []);
             if (ssmStsCode != 0)
             {
                 errorMessages.Add("Session Manager Plugin is not installed or not in the system path.");
