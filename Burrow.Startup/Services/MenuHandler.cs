@@ -1,5 +1,6 @@
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Menus;
@@ -15,6 +16,7 @@ public class MenuHandler : IMenuHandler
     private readonly IApplicationStateManager _editContext;
     private readonly IDialogService _dialogService;
     private readonly IMenuService _menuService;
+    private readonly IProcessRunner _processRunner;
     
     public event Action? RequestQuit;
     public event Action<string, string>? RequestMessage;
@@ -24,13 +26,15 @@ public class MenuHandler : IMenuHandler
         ISsmConnectionConfigurationManager configManager,
         IApplicationStateManager editContext,
         IDialogService dialogService, 
-        IMenuService menuService)
+        IMenuService menuService,
+        IProcessRunner? processRunner = null)
     {
         _navigationManager = navigationManager;
         _configManager = configManager;
         _editContext = editContext;
         _dialogService = dialogService;
         _menuService = menuService;
+        _processRunner = processRunner ?? new ProcessRunner();
     }
 
     public bool TryCancelActiveOperation()
@@ -131,7 +135,7 @@ public class MenuHandler : IMenuHandler
     public void OpenConfigFileLocation()
     {
         string location = _configManager.GetConfigFileLocation();
-        ProcessHelper.OpenInShell(location);
+        _processRunner.OpenInShell(location);
     }
 
 }

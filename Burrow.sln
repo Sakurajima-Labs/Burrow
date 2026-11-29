@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Burrow.Startup.Tests", "Burrow.Startup\Tests\Burrow.Startup.Tests.csproj", "{0DD60E97-EB5B-4316-8D6F-F63891C8CA9A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Burrow.Tests", "Burrow.Tests\Burrow.Tests.csproj", "{0DD60E97-EB5B-4316-8D6F-F63891C8CA9A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Burrow.Startup", "Burrow.Startup\Burrow.Startup.csproj", "{9C965C25-77C4-47F1-96BB-47095F931209}"
 EndProject

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Burrow.Startup.Helpers;
 using Burrow.Startup.Interfaces;
+using Burrow.Startup.Interfaces.Helpers;
 using Burrow.Startup.Interfaces.Menus;
 using Burrow.Startup.Models;
 using Burrow.Startup.Models.Results;
@@ -21,27 +22,33 @@ public class AwsService : IAwsService
     private readonly IDialogService _dialogService;
     private readonly IMenuNavigationManager _menuNavigationManager;
     private readonly IApplicationStateManager _applicationStateManager;
+    private readonly IProcessRunner _processRunner;
+    private readonly string _awsConfigPath;
+    private readonly TimeSpan _reconnectDelay;
     
     private const int MaxReconnectAttempts = 3;
-    private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DefaultReconnectDelay = TimeSpan.FromSeconds(5);
     private readonly ConcurrentDictionary<string, (string? Profile, SsmConnectionConfiguration Config, int Attempts)> _spawnSpecs = new();
     
     public AwsService(ITunnelManagerService tunnelManagerService, ISsmConnectionConfigurationManager ssmConnectionConfigurationManager, 
-        IDialogService dialogService, IMenuNavigationManager menuNavigationManager, IApplicationStateManager applicationStateManager)
+        IDialogService dialogService, IMenuNavigationManager menuNavigationManager, IApplicationStateManager applicationStateManager,
+        IProcessRunner? processRunner = null, string? awsConfigPath = null, TimeSpan? reconnectDelay = null)
     {
         _tunnelManagerService = tunnelManagerService;
         _ssmConnectionConfigurationManager = ssmConnectionConfigurationManager;
         _dialogService = dialogService;
         _menuNavigationManager = menuNavigationManager;
         _applicationStateManager = applicationStateManager;
+        _processRunner = processRunner ?? new ProcessRunner();
+        _awsConfigPath = awsConfigPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aws", "config");
+        _reconnectDelay = reconnectDelay ?? DefaultReconnectDelay;
         
         _tunnelManagerService.TunnelExited += name => _ = HandleTunnelExitedAsync(name);
     }
     
     public IReadOnlyList<string> GetAwsProfileNames()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var configPath = Path.Combine(home, ".aws", "config");
+        var configPath = _awsConfigPath;
 
         var profiles = new List<string> { "default" };
 
@@ -79,21 +86,21 @@ public class AwsService : IAwsService
         await _authLock.WaitAsync(cancellationToken);
         try
         {
-            var (stsCode, stsOutput) = await ProcessHelper.RunAsync("aws", ["sts", "get-caller-identity", "--profile", profile], cancellationToken);
+            var (stsCode, stsOutput) = await _processRunner.RunAsync("aws", ["sts", "get-caller-identity", "--profile", profile], cancellationToken);
             if (stsCode == 0)
             {
                 return; // Credentials valid
             }
             
             // Token expired -> Trigger SSO Login (opens browser)
-            var (loginCode, loginOutput) = await ProcessHelper.RunAsync("aws", ["sso", "login", "--profile", profile], cancellationToken);
+            var (loginCode, loginOutput) = await _processRunner.RunAsync("aws", ["sso", "login", "--profile", profile], cancellationToken);
             if (loginCode != 0)
             {
                 throw new InvalidOperationException($"AWS SSO login failed: {loginOutput}");
             }
 
             // Re-verify after login
-            var (recheckCode, recheckOutput) = await ProcessHelper.RunAsync("aws", ["sts", "get-caller-identity", "--profile", profile], cancellationToken);
+            var (recheckCode, recheckOutput) = await _processRunner.RunAsync("aws", ["sts", "get-caller-identity", "--profile", profile], cancellationToken);
             if (recheckCode != 0)
             {
                 throw new InvalidOperationException($"Credentials still invalid after SSO login: {recheckOutput}");
@@ -182,7 +189,7 @@ public class AwsService : IAwsService
                 return;
             }
 
-            await Task.Delay(ReconnectDelay);
+            await Task.Delay(_reconnectDelay);
 
             // Bounded retry loop so a tunnel that dies on startup 
             // doesn't hammer forever. Fresh Process.Exited for a successful respawn
@@ -208,7 +215,7 @@ public class AwsService : IAwsService
                     return;
                 }
 
-                await Task.Delay(ReconnectDelay);
+                await Task.Delay(_reconnectDelay);
             }
 
             _spawnSpecs.TryRemove(name, out _);

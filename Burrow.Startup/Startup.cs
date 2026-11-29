@@ -19,6 +19,7 @@ public static class Startup
         services.AddSingleton<IMenuNavigationManager>(new MenuNavigationManager(MainMenuOptions.OpenSsmTunnels));
 
 
+        services.AddSingleton<IProcessRunner, ProcessRunner>();
         services.AddSingleton<IMenuHandler, MenuHandler>();
         services.AddSingleton<IViewFactory, ViewFactory>();
         services.AddSingleton<IDialogService, DialogService>();
